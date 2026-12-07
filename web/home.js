@@ -847,9 +847,12 @@
     for (var k = 0; k < keys.length && k < coins.length; k++) {
       var qi = coins[k], key = keys[k];
       var val = key.querySelector('.qtile-val'); if (val) val.textContent = Data.quoteValue(qi);
-      var chg = key.querySelector('.qtile-chg'); if (chg) key.removeChild(chg);
-      var ch = Data.changes[qi];
-      if (!isNaN(ch)) { var c = el('div', 'qtile-chg ' + (ch >= 0 ? 'up' : 'down'), key, Data.change(ch)); }
+      var chg = key.querySelector('.qtile-chg'), ch = Data.changes[qi];
+      if (isNaN(ch)) { if (chg) key.removeChild(chg); continue; }
+      if (!chg) chg = el('div', '', key);
+      var cls = 'qtile-chg ' + (ch >= 0 ? 'up' : 'down'), txt = Data.change(ch);
+      if (chg.className !== cls) chg.className = cls;   // in place: live ticks touch only text that changed
+      if (chg.textContent !== txt) chg.textContent = txt;
     }
   }
 
@@ -2216,6 +2219,7 @@
     restInDrawer();   // drawer_first: out again at once, not only after the TV lists its apps
   }
 
+  Data.onQuotes(function () { if (ONE) updateDrawerQuotes(); else { renderQuotes(); updateDrawerQuotes(); } });   // MHX: live ticks repaint the quotes only
   Data.onChange(function () {
     renderQuotes();
     renderCards();
@@ -2270,6 +2274,27 @@
     loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); });
   });
 
+  // MHX one-screen: webOS 11 may refuse registerScreenSaverRequest to Developer Mode apps, so the hold above can be a
+  // no-op. Active media playback also keeps LG's screensaver away: a 2 KB black loop, muted, nearly transparent (not
+  // display:none, which can stop playback), paused while the app is in the background so the TV can rest there.
+  function keepAwake() {
+    var v = document.createElement('video');
+    v.src = 'awake.mp4';
+    v.muted = true;
+    v.loop = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+    body.appendChild(v);
+    function sync() {
+      if (document.hidden) { v.pause(); return; }
+      try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', sync);
+    document.addEventListener('webOSRelaunch', sync);
+    setInterval(function () { if (!document.hidden && v.paused) sync(); }, 60000);
+    sync();
+  }
   I18N.set(Prefs.language());
   direction();
   // MHX one-screen: a staggered entrance on cold start only. Removed once the board is in, so data refreshes and
@@ -2280,6 +2305,7 @@
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
   TV.holdScreenSaver(function () { return ONE || (!sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0)); });   // MHX one-screen: always hold the TV's screensaver so it never rests in the app
+  if (ONE) keepAwake();
   fit();
   renderTop();
   applyDim();

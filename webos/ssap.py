@@ -187,6 +187,8 @@ def main():
         print(json.dumps(call(s, "ssap://system.launcher/launch", {"id": appid}), ensure_ascii=False))
     elif cmd == "toast":
         print(json.dumps(call(s, "ssap://system.notifications/createToast", {"message": sys.argv[3]}), ensure_ascii=False))
+    elif cmd == "fg":
+        print(json.dumps(call(s, "ssap://com.webos.applicationManager/getForegroundAppInfo", {}), ensure_ascii=False))
     elif cmd == "screenoff":
         print(json.dumps(call(s, "ssap://com.webos.service.tvpower/power/turnOffScreen", {})))
     elif cmd == "getcat":

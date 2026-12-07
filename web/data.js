@@ -214,6 +214,8 @@ var Data = (function () {
 
   var listeners = [];
   function changed() { for (var i = 0; i < listeners.length; i++) listeners[i](); }
+  var quoteListeners = [];
+  function quotesChanged() { for (var i = 0; i < quoteListeners.length; i++) quoteListeners[i](); }
 
   // MARK: - Weather
 
@@ -486,7 +488,7 @@ var Data = (function () {
   function fetchIbov() {
     if (ibovFetching || !window.TV || !TV.proxyGet) return;
     var now = Date.now();
-    if (now - ibovAt < 5 * 60000 && now >= ibovAt) return;
+    if (now - ibovAt < 60000 && now >= ibovAt) return;   // MHX: B3's free feed is ~15 min late anyway
     ibovFetching = true;
     TV.proxyGet('https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?interval=1d&range=1d', function (err, body) {
       ibovFetching = false;
@@ -498,7 +500,7 @@ var Data = (function () {
           changes[i] = prev > 0 ? (m.regularMarketPrice - prev) / prev * 100 : NaN;
           ibovAt = Date.now();
           saveQuotes();
-          changed();
+          quotesChanged();
         }
       } catch (e) { /* leave IBOV blank */ }
     });
@@ -508,13 +510,69 @@ var Data = (function () {
     fetchIbov();   // its own cadence and path; the rest share one pass below
     if (!Prefs.quotes() || fetchingPrices) return;
     var now = Date.now();
-    if (now - pricesAt < 5 * 60000 && now >= pricesAt) return;
+    if (now - pricesAt < 25000 && now >= pricesAt) return;   // MHX: USD and DXY on every 30 s tick (AwesomeAPI has no stream)
     fetchingPrices = true;
-    var pending = 2;
-    function one() { if (--pending > 0) return; fetchingPrices = false; pricesAt = Date.now(); saveQuotes(); changed(); }
-    fetchBinance(one);
+    var live = streamLive();
+    var pending = live ? 1 : 2;
+    function one() { if (--pending > 0) return; fetchingPrices = false; pricesAt = Date.now(); saveQuotes(); quotesChanged(); }
+    if (!live) fetchBinance(one);   // the stream already keeps the crypto quotes current
     fetchAwesome(one);
+    startStream();
   }
+
+  // MHX: Binance's public market stream for the crypto pairs: every trade-second, no key. miniTicker carries the last
+  // price (c) and the 24h open (o). The screen is updated at most once a second and only the quote values change; the
+  // cache is written at most once a minute. Closed while the app is in the background, reopened with backoff.
+  var STREAM_HOSTS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
+  var ws = null, wsHost = 0, wsMsgAt = 0, wsRetry = 0, wsTimer = null, wsPaint = null, wsSaveAt = 0;
+
+  function streamLive() { return !!ws && ws.readyState === 1 && Date.now() - wsMsgAt < 15000; }
+
+  function startStream() {
+    if (ws || wsTimer || !window.WebSocket || document.hidden || !Prefs.quotes()) return;
+    var names = [];
+    for (var i = 0; i < NQ; i++) if (QUOTES[i].sym) names.push(QUOTES[i].sym.toLowerCase() + '@miniTicker');
+    try { ws = new WebSocket(STREAM_HOSTS[wsHost] + '?streams=' + names.join('/')); } catch (e) { ws = null; retryStream(); return; }
+    ws.onmessage = function (ev) {
+      var m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      var d = m && m.data;
+      if (!d || !d.s) return;
+      for (var k = 0; k < NQ; k++) {
+        if (QUOTES[k].sym !== d.s) continue;
+        var last = parseFloat(d.c), open = parseFloat(d.o);
+        if (!(last > 0)) return;
+        prices[k] = last;
+        changes[k] = open > 0 ? (last - open) / open * 100 : NaN;
+      }
+      wsMsgAt = Date.now();
+      wsRetry = 0;
+      if (!wsPaint) wsPaint = setTimeout(function () {
+        wsPaint = null;
+        quotesChanged();
+        if (Date.now() - wsSaveAt > 60000) { wsSaveAt = Date.now(); saveQuotes(); }
+      }, 1000);
+    };
+    ws.onclose = function () { ws = null; retryStream(); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  }
+
+  function retryStream() {
+    if (wsTimer || document.hidden) return;
+    if (!wsMsgAt || Date.now() - wsMsgAt > 60000) wsHost = (wsHost + 1) % STREAM_HOSTS.length;   // the other host next
+    var wait = Math.min(60000, 2000 * Math.pow(2, wsRetry++));
+    wsTimer = setTimeout(function () { wsTimer = null; startStream(); }, wait);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+      if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
+    } else {
+      wsRetry = 0;
+      startStream();
+    }
+  });
 
   // MARK: - Picks (TMDB)
 
@@ -1224,6 +1282,7 @@ var Data = (function () {
     get city() { return Prefs.city(); },
     get currency() { return Place.currency; },
     onChange: function (fn) { listeners.push(fn); },
+    onQuotes: function (fn) { quoteListeners.push(fn); },
     setApps: function (apps) { installed = apps; },
     appFor: appFor,
     titleLink: titleLink,
