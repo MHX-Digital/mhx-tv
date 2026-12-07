@@ -1438,7 +1438,7 @@ var Data = (function () {
       var q = QUOTES[i], v = prices[i];
       if (!q) return '';
       if (q.fmt === 'index') return isNaN(v) ? '—' : fmt(v, v >= 1000 ? 0 : 2);
-      var s = SYMBOLS[Place.currency] || Place.currency + ' ';
+      var s = 'R$ ';   // MHX: every 'brl' quote is priced in reais, whatever the TV's region
       var dec = q.dec !== undefined ? q.dec : (v >= 1000 ? 0 : 2);   // MHX: per-quote decimals (USDT 4, ETH cents)
       return isNaN(v) ? s + '—' : s + fmt(v, dec);
     },

@@ -182,4 +182,5 @@ Applied in `.one` rules in `web/home.css`:
 - `config.properties` holds the city, the shelf and the flags, and is git-ignored.
 - Versions: 2.0.0 base, 2.0.3 quote fix, 2.0.4 one-screen board, 2.0.5 no rest and no tooltip, 2.0.6 design polish
   and the cached-null fix.
-  2.0.7 media keep-awake and live crypto stream, 2.0.8 ETH and SOL through USDT, four-decimal USDT.
+  2.0.7 media keep-awake and live crypto stream, 2.0.8 ETH and SOL through USDT, four-decimal USDT, 2.0.9 the
+  quotes always show R$ (they are priced in reais whatever the TV region).
