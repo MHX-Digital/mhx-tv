@@ -377,11 +377,11 @@ var Data = (function () {
   var QUOTES = [
     {key: 'ibov', name: 'Ibovespa',    label: 'IBOV', fmt: 'index', logo: null},
     {key: 'dxy',  name: 'Dollar Index', label: 'DXY', fmt: 'index', logo: null},
-    {key: 'usd',  name: tr('Dollar'),  label: 'USD',  fmt: 'brl',   logo: null},
-    {key: 'usdt', name: 'Tether',      label: 'USDT', fmt: 'brl',   logo: 3, sym: 'USDTBRL'},
+    {key: 'usd',  name: tr('Dollar'),  label: 'USD',  fmt: 'brl',   logo: null, dec: 4},
+    {key: 'usdt', name: 'Tether',      label: 'USDT', fmt: 'brl',   logo: 3, sym: 'USDTBRL', dec: 4},
     {key: 'btc',  name: 'Bitcoin',     label: 'BTC',  fmt: 'brl',   logo: 0, sym: 'BTCBRL'},
-    {key: 'eth',  name: 'Ethereum',    label: 'ETH',  fmt: 'brl',   logo: 1, sym: 'ETHBRL'},
-    {key: 'sol',  name: 'Solana',      label: 'SOL',  fmt: 'brl',   logo: 2, sym: 'SOLBRL'}
+    {key: 'eth',  name: 'Ethereum',    label: 'ETH',  fmt: 'brl',   logo: 1, sym: 'ETHBRL', via: 'ETHUSDT', dec: 2},
+    {key: 'sol',  name: 'Solana',      label: 'SOL',  fmt: 'brl',   logo: 2, sym: 'SOLBRL', via: 'SOLUSDT'}
   ];
   var NQ = QUOTES.length;
   var prices = [], changes = [], pricesAt = 0, fetchingPrices = false, ibovAt = 0, ibovFetching = false;
@@ -524,6 +524,7 @@ var Data = (function () {
   // price (c) and the 24h open (o). The screen is updated at most once a second and only the quote values change; the
   // cache is written at most once a minute. Closed while the app is in the background, reopened with backoff.
   var STREAM_HOSTS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
+  var ticks = {};
   var ws = null, wsHost = 0, wsMsgAt = 0, wsRetry = 0, wsTimer = null, wsPaint = null, wsSaveAt = 0;
 
   function streamLive() { return !!ws && ws.readyState === 1 && Date.now() - wsMsgAt < 15000; }
@@ -531,19 +532,25 @@ var Data = (function () {
   function startStream() {
     if (ws || wsTimer || !window.WebSocket || document.hidden || !Prefs.quotes()) return;
     var names = [];
-    for (var i = 0; i < NQ; i++) if (QUOTES[i].sym) names.push(QUOTES[i].sym.toLowerCase() + '@miniTicker');
+    for (var i = 0; i < NQ; i++) if (QUOTES[i].sym) names.push((QUOTES[i].via || QUOTES[i].sym).toLowerCase() + '@miniTicker');
     try { ws = new WebSocket(STREAM_HOSTS[wsHost] + '?streams=' + names.join('/')); } catch (e) { ws = null; retryStream(); return; }
     ws.onmessage = function (ev) {
       var m = null;
       try { m = JSON.parse(ev.data); } catch (e) { return; }
       var d = m && m.data;
       if (!d || !d.s) return;
+      var last = parseFloat(d.c), open = parseFloat(d.o);
+      if (!(last > 0)) return;
+      ticks[d.s] = {c: last, o: open};
+      // ETH and SOL trade about once a minute against BRL but every second against USDT: shown as XUSDT × USDTBRL,
+      // and the 24h change from the two opens the same way.
+      var brl = ticks.USDTBRL;
       for (var k = 0; k < NQ; k++) {
-        if (QUOTES[k].sym !== d.s) continue;
-        var last = parseFloat(d.c), open = parseFloat(d.o);
-        if (!(last > 0)) return;
-        prices[k] = last;
-        changes[k] = open > 0 ? (last - open) / open * 100 : NaN;
+        var q = QUOTES[k], t = q.via ? ticks[q.via] : ticks[q.sym];
+        if (!t || (q.via && !brl)) continue;
+        var c = q.via ? t.c * brl.c : t.c, o = q.via ? t.o * brl.o : t.o;
+        prices[k] = c;
+        changes[k] = o > 0 ? (c - o) / o * 100 : NaN;
       }
       wsMsgAt = Date.now();
       wsRetry = 0;
@@ -1432,7 +1439,8 @@ var Data = (function () {
       if (!q) return '';
       if (q.fmt === 'index') return isNaN(v) ? '—' : fmt(v, v >= 1000 ? 0 : 2);
       var s = SYMBOLS[Place.currency] || Place.currency + ' ';
-      return isNaN(v) ? s + '—' : s + (v >= 1000 ? fmt(v, 0) : fmt(v, 2));
+      var dec = q.dec !== undefined ? q.dec : (v >= 1000 ? 0 : 2);   // MHX: per-quote decimals (USDT 4, ETH cents)
+      return isNaN(v) ? s + '—' : s + fmt(v, dec);
     },
     /** The compact value for the top row. */
     quoteCompact: function (i) {
