@@ -224,7 +224,7 @@ var Data = (function () {
   var QUERY = '&current=temperature_2m,weather_code,is_day'
       + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,uv_index_max'
       + '&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=14'
-      + '&hourly=temperature_2m,weather_code,is_day&timezone=auto&forecast_days=6&forecast_hours=48';
+      + '&hourly=temperature_2m,weather_code,is_day,precipitation_probability&timezone=auto&forecast_days=6&forecast_hours=48';
   var weather = null, weatherAt = 0, fetchingWeather = false;
   (function () {
     var w = stored('weather');
@@ -263,8 +263,12 @@ var Data = (function () {
     for (var i = 0; hr && i < hr.time.length && w.hours.length < 6; i++) {
       var at = localTime(hr.time[i], off);
       if (at <= now) continue;
-      w.hours.push({at: at, temp: hr.temperature_2m[i], code: hr.weather_code[i], day: !hr.is_day || hr.is_day[i] !== 0});
+      var pop = hr.precipitation_probability ? (hr.precipitation_probability[i] || 0) : null;
+      w.hours.push({at: at, temp: hr.temperature_2m[i], code: hr.weather_code[i], day: !hr.is_day || hr.is_day[i] !== 0, pop: pop});
     }
+    // The highest chance of rain across the hours shown, for the card's extra line.
+    w.pop = null;
+    for (var hp = 0; hp < w.hours.length; hp++) if (w.hours[hp].pop !== null && (w.pop === null || w.hours[hp].pop > w.pop)) w.pop = w.hours[hp].pop;
     // The next 5 days, from tomorrow (none in a forecast cached before the days). Only days that haven't started at
     // the city: today, and past days in a forecast cached offline, are left out.
     for (var j = 0; dl.weather_code && j < dl.time.length && w.days.length < 5; j++) {
@@ -372,7 +376,7 @@ var Data = (function () {
     {key: 'ibov', name: 'Ibovespa',    label: 'IBOV', fmt: 'index', logo: null},
     {key: 'dxy',  name: 'Dollar Index', label: 'DXY', fmt: 'index', logo: null},
     {key: 'usd',  name: tr('Dollar'),  label: 'USD',  fmt: 'brl',   logo: null},
-    {key: 'usdc', name: 'USD Coin',    label: 'USDC', fmt: 'brl',   logo: null},
+    {key: 'usdt', name: 'Tether',      label: 'USDT', fmt: 'brl',   logo: 3, sym: 'USDTBRL'},
     {key: 'btc',  name: 'Bitcoin',     label: 'BTC',  fmt: 'brl',   logo: 0, sym: 'BTCBRL'},
     {key: 'eth',  name: 'Ethereum',    label: 'ETH',  fmt: 'brl',   logo: 1, sym: 'ETHBRL'},
     {key: 'sol',  name: 'Solana',      label: 'SOL',  fmt: 'brl',   logo: 2, sym: 'SOLBRL'}
@@ -386,11 +390,11 @@ var Data = (function () {
   /** Kept for callers from the single-currency days: USD and USDC are their own quotes now. */
   function dollarRow() { return true; }
 
-  /** Indexes of the quotes switched on in Home Settings (all on by default). */
+  /** The quotes to show. MHX: all seven when the widget is on (no per-quote hiding). */
   function activeCoins() {
     var out = [];
     if (!Prefs.quotes()) return out;
-    for (var i = 0; i < NQ; i++) if (Prefs.coin(i)) out.push(i);
+    for (var i = 0; i < NQ; i++) out.push(i);
     return out;
   }
 

@@ -831,6 +831,7 @@
       sym(Data.symbol(x.code, days || x.day), h);
       var t = el('div', 'd', h, Data.degrees(days ? x.max : x.temp));
       if (days) el('span', 'low', t, Data.degrees(x.min));
+      if (!days && x.pop !== null && x.pop !== undefined && x.pop >= 10) el('div', 'pop', h, Math.round(x.pop) + '%');   // MHX: rain chance per hour
     }
     var sun = el('div', 'sun', card);
     if (w.sunrise) { var a = el('span', '', sun); sym('sunrise', a); a.appendChild(document.createTextNode(trf('Sunrise {time}', {time: Data.time(w.sunrise)}))); }
@@ -847,6 +848,8 @@
     var parts = [], rain = Data.rainIn(Date.now());
     // 0: it rains now, which the line above says; -1: no rain in the two hours ahead; null: the forecast doesn't reach.
     if (rain > 0) parts.push(trf('Rain in ~{time}', {time: trf('{n} min', {n: Math.max(5, Math.round(rain / 5) * 5)})}));
+    // MHX: the highest chance of rain in the hours ahead (pt-BR build).
+    if (w.pop !== null && w.pop !== undefined && w.pop >= 10) parts.push('Chuva ' + Math.round(w.pop) + '%');
     if (w.uv >= 3 && w.isDay) parts.push(trf('UV {n}', {n: Math.round(w.uv)}));   // the day's highest, so not at night
     var air = Data.air;
     // 51 is where the US AQI says moderate: good air is what a weather card needn't spell out.
@@ -989,12 +992,6 @@
       {label: tr('Quotes widget'), toggle: Prefs.quotes(),
         step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
     ];
-    for (var i = 0; i < Data.quoteCount(); i++) {
-      (function (i) {
-        rows.push({label: Data.coinName(i), toggle: Prefs.quotes() && Prefs.coin(i), dim: !Prefs.quotes(),
-          step: function () { if (Prefs.quotes()) { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); } }});
-      })(i);
-    }
     rows.push({label: tr('TMDB key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : tr('Not set'), opens: true, tmdb: true,
       step: function (d) { if (d >= 0) openKey('tmdb'); }});
     // Without a key: shows from TVmaze, off until switched on here, and named since the TV then talks to it.

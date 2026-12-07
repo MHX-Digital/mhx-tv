@@ -179,7 +179,10 @@ def main():
     s = ws_connect(ip)
     register(s, ip)
     print("Paired.", flush=True)
-    if cmd == "launch":
+    if cmd == "close":
+        appid = sys.argv[3] if len(sys.argv) > 3 else "io.freemytv"
+        print(json.dumps(call(s, "ssap://system.launcher/close", {"id": appid}), ensure_ascii=False))
+    elif cmd == "launch":
         appid = sys.argv[3] if len(sys.argv) > 3 else "io.freemytv"
         print(json.dumps(call(s, "ssap://system.launcher/launch", {"id": appid}), ensure_ascii=False))
     elif cmd == "toast":
