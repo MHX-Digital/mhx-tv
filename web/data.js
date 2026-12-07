@@ -1216,7 +1216,7 @@ var Data = (function () {
   return {
     COINS: COINS,
     get city() { return Prefs.city(); },
-    get currency() { return CURRENCY; },
+    get currency() { return Place.currency; },
     onChange: function (fn) { listeners.push(fn); },
     setApps: function (apps) { installed = apps; },
     appFor: appFor,
@@ -1300,7 +1300,7 @@ var Data = (function () {
       return fmt(v, 2);
     },
     money: function (v) {
-      var s = SYMBOLS[CURRENCY] || CURRENCY + ' ';
+      var s = SYMBOLS[Place.currency] || Place.currency + ' ';
       if (isNaN(v)) return s + '—';
       return s + (v >= 1000 ? fmt(v, 0) : fmt(v, 2));
     },
@@ -1366,7 +1366,7 @@ var Data = (function () {
       var q = QUOTES[i], v = prices[i];
       if (!q) return '';
       if (q.fmt === 'index') return isNaN(v) ? '—' : fmt(v, v >= 1000 ? 0 : 2);
-      var s = SYMBOLS[CURRENCY] || CURRENCY + ' ';
+      var s = SYMBOLS[Place.currency] || Place.currency + ' ';
       return isNaN(v) ? s + '—' : s + (v >= 1000 ? fmt(v, 0) : fmt(v, 2));
     },
     /** The compact value for the top row. */

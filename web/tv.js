@@ -961,9 +961,7 @@ var TV = (function () {
       if (samsung) { samsungInputs(done); return; }
       var list = INPUTS.map(function (x) { return {id: x.id, key: x.key, label: x.label, symbol: x.symbol, connected: true}; });
       if (!webos) {
-        list[2].connected = false;
-        list[3].connected = false;
-        list[4].connected = false;
+        for (var ci = 2; ci < list.length; ci++) list[ci].connected = false;   // HDMI inputs, when present
         done(list);
         return;
       }

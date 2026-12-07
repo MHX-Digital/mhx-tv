@@ -788,6 +788,20 @@
     updateFocus();
   }
 
+  /** MHX: refresh the quote cards' values in place when prices arrive (the drawer isn't rebuilt, so focus stays). */
+  function updateDrawerQuotes() {
+    var keys = document.querySelectorAll('#drawer .key.quote');
+    if (!keys.length) return;
+    var coins = Data.activeCoins();
+    for (var k = 0; k < keys.length && k < coins.length; k++) {
+      var qi = coins[k], key = keys[k];
+      var val = key.querySelector('.qtile-val'); if (val) val.textContent = Data.quoteValue(qi);
+      var chg = key.querySelector('.qtile-chg'); if (chg) key.removeChild(chg);
+      var ch = Data.changes[qi];
+      if (!isNaN(ch)) { var c = el('div', 'qtile-chg ' + (ch >= 0 ? 'up' : 'down'), key, Data.change(ch)); }
+    }
+  }
+
   function renderPanels() {
     var d = $('drawer');
     var old = d.querySelectorAll('.panel');
@@ -2154,6 +2168,7 @@
     renderQuotes();
     renderCards();
     renderPanels();
+    updateDrawerQuotes();
     if (st.zone === Z.SETTINGS) syncSettingsRows();
     checkNight();
   });
