@@ -813,6 +813,24 @@ var TV = (function () {
   return {
     name: webos ? 'webos' : samsung ? 'tizen' : 'browser',
 
+    /** Open the TV's web browser at a URL (the MHX browser shelf tile). */
+    openUrl: function (url, done) {
+      if (!url) { if (done) done(false); return; }
+      if (samsung) {
+        var ok = function (o) { if (done) done(o); };
+        if (window.tizen && tizen.application) {
+          try { tizen.application.launchAppControl(
+            new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url),
+            null, function () { ok(true); }, function () { ok(false); }); return; } catch (e) {}
+        }
+        ok(false);
+        return;
+      }
+      // webOS and browser preview: the built-in browser takes the page in `target`.
+      luna('luna://com.webos.applicationManager/launch',
+           {id: 'com.webos.app.browser', params: {target: url}}, function (res) { if (done) done(!!res); });
+    },
+
     /** HTTPS GET through our TV service, for a host that sends no CORS header (the Ibovespa from Yahoo).
      *  webOS only; elsewhere it reports no service, and the caller leaves that quote blank. */
     proxyGet: function (url, done) {

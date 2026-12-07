@@ -129,6 +129,12 @@
   // built-in list keeps 8 too.
   var SHELF_VISIBLE = 8, FEW_APPS = 8;
 
+  // MHX: an optional shelf tile that opens the TV's browser at a URL (config browser_tile_name/url).
+  var BROWSER_ID = 'mhx:browser';
+  var browserApp = (CONFIG.browserTileName && CONFIG.browserTileUrl)
+    ? {id: BROWSER_ID, title: CONFIG.browserTileName, icon: '', color: '#131722', url: CONFIG.browserTileUrl}
+    : null;
+
   function shelfKey(app) {
     for (var i = 0; i < SHELF.length; i++) if (SHELF[i][1].test(app.id) || SHELF[i][2].test(app.title)) return SHELF[i];
     return null;
@@ -424,6 +430,13 @@
       if (!out.length) out = apps.slice(0, FEW_APPS);
     }
     shelf = out;
+    // MHX: keep the browser tile first on the shelf unless the person has arranged their own.
+    if (browserApp && !Prefs.shelf()) {
+      var at = shelf.indexOf(browserApp);
+      if (at >= 0) shelf.splice(at, 1);
+      shelf.unshift(browserApp);
+      if (shelf.length > SHELF_VISIBLE) shelf = shelf.slice(0, SHELF_VISIBLE);
+    }
     others = apps.filter(function (x) { return shelf.indexOf(x) < 0; });
   }
 
@@ -1686,6 +1699,12 @@
   function launcher(id, name, params) {
     return function () {
       lookingUp = '';
+      if (id === BROWSER_ID) {   // MHX: open the TV browser at the configured URL
+        TV.openUrl(browserApp && browserApp.url, function (ok) {
+          if (!ok) toast(trf("Couldn't open {app}.", {app: name || 'Browser'}));
+        });
+        return;
+      }
       TV.launch(id, params || null, function (ok) {
         if (!ok) toast(trf("Couldn't open {app}.", {app: I18N.name(name || id)}));
       });
@@ -2132,6 +2151,7 @@
     TV.returnHome(Prefs.homeReturns());
     TV.apps(function (list) {
       apps = list.filter(function (a) { return !hidden(a); });
+      if (browserApp) apps.unshift(browserApp);   // MHX browser tile leads the app list
       Data.setApps(apps);
       pickShelf();
       TV.inputs(function (list2) {

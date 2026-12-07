@@ -86,6 +86,9 @@ def read_config(path):
         'rpdbKey': values.get('rpdb_key', '').strip(),
         # Trakt (Home Settings > Trakt): only the Client ID of the person's own API app; no secret (device code with PKCE).
         'traktClientId': values.get('trakt_client_id', '').strip(),
+        # MHX: an extra shelf tile that opens the TV browser at a URL (empty name disables it).
+        'browserTileName': values.get('browser_tile_name', '').strip(),
+        'browserTileUrl': values.get('browser_tile_url', '').strip(),
     }
 
 
