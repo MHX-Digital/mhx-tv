@@ -17,11 +17,7 @@ No ads, no scrolling, no root. Built on webOS with Claude Code.
 
 <br>
 
-![webOS 11](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)
-![No root](https://img.shields.io/badge/root-not%20needed-2ea44f?style=flat-square)
-![ES5](https://img.shields.io/badge/JavaScript-ES5-f7df1e?style=flat-square)
-![Live](https://img.shields.io/badge/quotes-live%20WebSocket-0a84ff?style=flat-square)
-![MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)
+![webOS 11](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;![No root](https://img.shields.io/badge/root-not%20needed-2ea44f?style=flat-square)&nbsp;![ES5](https://img.shields.io/badge/JavaScript-ES5-f7df1e?style=flat-square)&nbsp;![Live](https://img.shields.io/badge/quotes-live%20WebSocket-0a84ff?style=flat-square)&nbsp;![MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)
 
 </div>
 
