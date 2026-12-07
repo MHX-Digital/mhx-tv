@@ -503,9 +503,9 @@
     var buttons = $('buttons');
     buttons.innerHTML = '';
     var own = boxKey() !== 'live';
-    var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['hdmi', tr('HDMI Inputs')], ['settings', tr('light|Settings')]];
-    for (var b = 0; b < 3; b++) {
-      var r = el('button', 'round' + (b === 2 ? ' last' : ''), buttons);
+    var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['settings', tr('light|Settings')]];
+    for (var b = 0; b < defs.length; b++) {
+      var r = el('button', 'round' + (b === defs.length - 1 ? ' last' : ''), buttons);
       sym(defs[b][0], r);
       el('div', 'tip', r, defs[b][1]);
       hover(r, Z.TOP, 3 + b);
@@ -1039,7 +1039,7 @@
     }
     rows.push({label: tr('Live TV button'), value: boxLabel(),
       step: function (d) {
-        var boxes = ['live', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'];
+        var boxes = ['live'];   // MHX build: HDMI ports removed, so the only choice is Live TV
         if (TV.tvPlus()) boxes.push('tvplus');
         cycle('boxInput', boxes, boxKey(), d);
         renderTop();
@@ -1763,8 +1763,7 @@
       case Z.TOP:
         if (st.top < 3) return;
         if (st.top === 3) { var box2 = boxTV(); if (box2) launcher(box2.id, boxLabel())(); }
-        else if (st.top === 4) { st.zone = Z.SHELF; openDrawer(); st.drawer = firstPort(); updateFocus(); }
-        else openSettings();
+        else openSettings();   // MHX build: HDMI Inputs button removed, so index 4 is Settings
         return;
       case Z.CARDS:
         openTarget(cards[st.card], pickTarget(cards[st.card]));
@@ -1834,7 +1833,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(5, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(4, st.top + dx));   // without the picks the tabs can't hold focus (MHX: 2 round buttons, max index 4)
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }

@@ -142,13 +142,10 @@ var TV = (function () {
     }
   }
 
-  // LG inputs: the antenna and the four HDMI ports, with the apps LG opens for them.
+  // LG inputs: the antenna (Live TV) only. The four HDMI ports were removed from the MHX build
+  // at the owner's request; add lines back here to restore any of them.
   var INPUTS = [
-    {id: 'com.webos.app.livetv', key: 'live', label: null, symbol: 'live_tv'},
-    {id: 'com.webos.app.hdmi1', key: 'hdmi1', label: 'HDMI 1', symbol: 'hdmi'},
-    {id: 'com.webos.app.hdmi2', key: 'hdmi2', label: 'HDMI 2', symbol: 'hdmi'},
-    {id: 'com.webos.app.hdmi3', key: 'hdmi3', label: 'HDMI 3', symbol: 'hdmi'},
-    {id: 'com.webos.app.hdmi4', key: 'hdmi4', label: 'HDMI 4', symbol: 'hdmi'}
+    {id: 'com.webos.app.livetv', key: 'live', label: null, symbol: 'live_tv'}
   ];
 
   // Not shown among LG's apps: the inputs above, LG's own home and launchers.

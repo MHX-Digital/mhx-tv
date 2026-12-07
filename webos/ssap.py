@@ -179,7 +179,10 @@ def main():
     s = ws_connect(ip)
     register(s, ip)
     print("Paired.", flush=True)
-    if cmd == "toast":
+    if cmd == "launch":
+        appid = sys.argv[3] if len(sys.argv) > 3 else "io.freemytv"
+        print(json.dumps(call(s, "ssap://system.launcher/launch", {"id": appid}), ensure_ascii=False))
+    elif cmd == "toast":
         print(json.dumps(call(s, "ssap://system.notifications/createToast", {"message": sys.argv[3]}), ensure_ascii=False))
     elif cmd == "screenoff":
         print(json.dumps(call(s, "ssap://com.webos.service.tvpower/power/turnOffScreen", {})))
