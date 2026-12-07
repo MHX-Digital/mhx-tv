@@ -744,6 +744,7 @@ body.rtl { font-family: 'Inter', 'Noto Sans Arabic', 'SamsungOne', 'Segoe UI', T
 
 /* MHX one-screen dashboard: clock left, apps right, quotes + weather always visible, no drawer. */
 .one #title, .one #tabs, .one #quotes, .one #cards, .one #smallclock { display: none !important; }
+.one .round .tip { display: none !important; }   /* no "Settings" tooltip behind the apps */
 .one #clock { display: block !important; left: 80px; top: 110px; }
 .one #clock .time { font-size: 150px; }
 .one #clock .date { font-size: 34px; margin-top: 14px; }
