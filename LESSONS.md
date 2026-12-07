@@ -44,6 +44,7 @@ Both licenses stay in the tree (`LICENSE`, `third_party/freemytv-webos-daniel/LI
 | `listLaunchPoints` from a Developer Mode app | Denied on webOS 6+. The app asks its own Node service, which speaks SSAP from `file://`. |
 | Page origin | Each app page has its own origin, so the remote API answers "invalid origin" to the page; the service connects instead. |
 | "Last watched" artwork for the background | Not readable without root. Not offered. |
+| Screen capture | `ssap://tv/executeOneShot` works from a paired client and returns a JPEG URL. |
 | Cross-origin fetch from the page | Only to hosts that send CORS headers (Binance, AwesomeAPI, Open-Meteo). Everything else goes through the service's allow-listed HTTPS proxy (`webos/service/service.js`, `ALLOWED`). |
 
 ## Bugs and lessons
@@ -107,6 +108,25 @@ Each entry: what we saw, the real cause, the fix, and the lesson to carry forwar
 - **Fix**: an ASCII mock, then a browser screenshot of the build, before installing.
 - **Lesson**: for UI, show before you ship. The preview below makes that cheap.
 
+### 11. The TV still rested inside the app after the screensaver hold
+- **Cause**: on webOS 11 the `registerScreenSaverRequest` hold does not keep a Developer Mode app awake.
+- **Fix** (2.0.7): a 2 KB black H.264 loop (`web/awake.mp4`), muted, 2 px and nearly transparent (not
+  `display:none`), playing while the board is on screen and paused in the background.
+- **Lesson**: on a TV, active media playback is the dependable way to keep the screen awake.
+- **Status**: installed; needs the owner's check after 15+ minutes idle.
+
+### 12. Quotes felt late, and ETH and SOL barely moved
+- **Cause**: prices were polled every 5 minutes. On the live stream, ETHBRL and SOLBRL change about once a
+  minute on Binance (thin BRL books), against 16 a minute for BTCBRL and 12 to 42 for the USDT pairs.
+- **Fix** (2.0.7, 2.0.8): Binance's public WebSocket (`data-stream.binance.vision`, `@miniTicker`), repainting the
+  values only, at most once a second. ETH and SOL in BRL = `XUSDT x USDTBRL`. USD and USDT with four decimals, ETH
+  with cents. USD and DXY poll every 30 s (AwesomeAPI has no stream); IBOV every 60 s (B3's free feed is about 15
+  minutes late anyway).
+- **Lesson**: measure the tick rate per pair before choosing a source; a thin direct pair is worse than a liquid
+  cross. Live data needs its own light repaint path, never the full re-render.
+- **Verified** on the TV with two `ssap://tv/executeOneShot` captures 4 s apart (it returns a capture URL from
+  the TV; the first call can show a connect prompt on the screen).
+
 ## Debugging workflow that worked
 
 1. `python webos/build.py --preview` writes the app to `out/webos/`.
@@ -150,6 +170,8 @@ Applied in `.one` rules in `web/home.css`:
 - Validate everything restored from `localStorage`.
 - Build a `--preview` and screenshot it before touching the TV.
 - Schedule `renew.py` on day one, or the TV deletes the app after about 40 days.
+- A screenshot of the real TV screen: `ssap://tv/executeOneShot`, then fetch the returned URL (self-signed TLS).
+- Live market data: prefer a public WebSocket; check each pair's tick rate first.
 - Notifications on the TV: the SSAP toast (`system.notifications/createToast`) works from a paired client.
 
 ## Operations
@@ -160,3 +182,4 @@ Applied in `.one` rules in `web/home.css`:
 - `config.properties` holds the city, the shelf and the flags, and is git-ignored.
 - Versions: 2.0.0 base, 2.0.3 quote fix, 2.0.4 one-screen board, 2.0.5 no rest and no tooltip, 2.0.6 design polish
   and the cached-null fix.
+  2.0.7 media keep-awake and live crypto stream, 2.0.8 ETH and SOL through USDT, four-decimal USDT.
