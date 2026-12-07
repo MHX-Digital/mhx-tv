@@ -360,118 +360,148 @@ var Data = (function () {
 
   // MARK: - Prices
 
-  var COINS = ['BTC', 'ETH', 'SOL', 'USDT'];
-  var CURRENCY = Place.currency;
-  /** A currency Binance lists no pairs in (COP, MXN...): the coins come in USDT and convert with USDT<currency>. */
-  var FX = 'USDT' + CURRENCY, inFx = false;
-  var QUOTE = CURRENCY === 'USD' ? 'USDT' : CURRENCY;
-  /** Binance refuses the whole request when it has no pairs in the currency (INR...): the prices go in dollars then. */
-  function inDollars() {
-    store('dollarsFor', CURRENCY);
-    CURRENCY = 'USD';
-    QUOTE = 'USDT';
-    inFx = false;   // dollars, not USDT converted: no USDT<currency> in the request any more
-  }
-  /** No direct pairs: USDT first, dollars only when Binance lists no USDT<currency> pair either. */
-  function fromUsdt() {
-    inFx = true;
-    QUOTE = 'USDT';
-  }
-  /** A pair with no trade for a day: Binance halted it and keeps answering with the frozen last price (AUD since 2026-10-06). */
-  function halted(list) {
-    for (var i = 0; list && i < list.length; i++) if (list[i].closeTime > 0 && Date.now() - list[i].closeTime > 864e5) return true;
-    return false;
-  }
-  if (stored('dollarsFor') === CURRENCY && CURRENCY !== 'USD') {
-    CURRENCY = 'USD';
-    QUOTE = 'USDT';
-  } else if (stored('fxFor') === CURRENCY && CURRENCY !== 'USD') {
-    fromUsdt();
-  }
-  var prices = [NaN, NaN, NaN, NaN], changes = [NaN, NaN, NaN, NaN], pricesAt = 0, fetchingPrices = false;
+  // MHX build: seven fixed quotes in BRL and indices, in this display order. Sources, all keyless:
+  //  - Binance (CORS): BTC, ETH, SOL and USDC against BRL, in one 24h-ticker call.
+  //  - AwesomeAPI (economia.awesomeapi.com.br, Brazilian, CORS): USD/BRL direct, and the six-currency
+  //    basket the US Dollar Index (DXY) is computed from.
+  //  - Yahoo Finance for the Ibovespa (^BVSP), which sends no CORS header, so it goes through our TV
+  //    service (webos/service) over Node's https; in a browser preview IBOV simply stays blank.
+  // Each quote fills prices[i]/changes[i] by its index. fmt: 'brl' money, 'index' plain number.
+  // logo: index into window.COINS (btc, eth, sol, usdt) or null for a text label chip.
+  var QUOTES = [
+    {key: 'ibov', name: 'Ibovespa',    label: 'IBOV', fmt: 'index', logo: null},
+    {key: 'dxy',  name: 'Dollar Index', label: 'DXY', fmt: 'index', logo: null},
+    {key: 'usd',  name: tr('Dollar'),  label: 'USD',  fmt: 'brl',   logo: null},
+    {key: 'usdc', name: 'USD Coin',    label: 'USDC', fmt: 'brl',   logo: null},
+    {key: 'btc',  name: 'Bitcoin',     label: 'BTC',  fmt: 'brl',   logo: 0, sym: 'BTCBRL'},
+    {key: 'eth',  name: 'Ethereum',    label: 'ETH',  fmt: 'brl',   logo: 1, sym: 'ETHBRL'},
+    {key: 'sol',  name: 'Solana',      label: 'SOL',  fmt: 'brl',   logo: 2, sym: 'SOLBRL'}
+  ];
+  var NQ = QUOTES.length;
+  var prices = [], changes = [], pricesAt = 0, fetchingPrices = false, ibovAt = 0, ibovFetching = false;
+  for (var _qi = 0; _qi < NQ; _qi++) { prices.push(NaN); changes.push(NaN); }
 
-  /** The dollar card shows the USDT rate when there is one to show (reais, or a currency converted from USDT). */
-  function dollarRow() {
-    return CURRENCY !== 'USD' && (CURRENCY === 'BRL' || inFx);
-  }
+  function quoteIndex(key) { for (var i = 0; i < NQ; i++) if (QUOTES[i].key === key) return i; return -1; }
 
-  /** Indexes in COINS of the coins that are on (and the dollar where there's a rate for it). */
+  /** Kept for callers from the single-currency days: USD and USDC are their own quotes now. */
+  function dollarRow() { return true; }
+
+  /** Indexes of the quotes switched on in Home Settings (all on by default). */
   function activeCoins() {
     var out = [];
     if (!Prefs.quotes()) return out;
-    for (var i = 0; i < COINS.length; i++) if (Prefs.coin(i) && (i < 3 || dollarRow())) out.push(i);
+    for (var i = 0; i < NQ; i++) if (Prefs.coin(i)) out.push(i);
     return out;
   }
 
-  function parsePrices(list) {
-    var found = 0, fx = NaN, fxOpen = NaN, got = [false, false, false, false];
-    for (var i = 0; list && i < list.length; i++) {
-      if (inFx && list[i].symbol === FX) {
-        fx = parseFloat(list[i].lastPrice);
-        fxOpen = parseFloat(list[i].openPrice);
-        continue;
-      }
-      for (var k = 0; k < COINS.length; k++) {
-        if (list[i].symbol !== COINS[k] + QUOTE) continue;
-        found++;
-        var last = parseFloat(list[i].lastPrice), open = parseFloat(list[i].openPrice);
-        prices[k] = last;
-        changes[k] = open > 0 ? (last - open) / open * 100 : NaN;
-        got[k] = true;
-      }
-    }
-    if (inFx) {
-      if (!(fx > 0)) return 0;   // no rate in the answer: as for any answer without prices
-      for (var c = 0; c < 3; c++) if (got[c]) prices[c] *= fx;
-      prices[3] = fx;
-      changes[3] = fxOpen > 0 ? (fx - fxOpen) / fxOpen * 100 : NaN;
-      return found + 1;
-    }
-    return found;
-  }
-
+  /** Restore the last prices from storage so the widget isn't empty on a cold open. */
   (function () {
-    var p = stored('prices');
-    if (p && p.quote === (inFx ? FX : QUOTE) && parsePrices(p.body)) pricesAt = p.at;
+    var p = stored('quotes7');
+    if (p && p.prices && p.prices.length === NQ) {
+      for (var i = 0; i < NQ; i++) { prices[i] = p.prices[i]; changes[i] = p.changes[i]; }
+      pricesAt = p.at;
+    }
   })();
 
-  function refreshPrices() {
-    var coins = activeCoins(), now = Date.now(), symbols = [];
-    if (!coins.length || fetchingPrices || (now - pricesAt < 5 * 60000 && now >= pricesAt)) return;
-    fetchingPrices = true;
-    for (var i = 0; i < coins.length; i++) if (!(inFx && coins[i] === 3)) symbols.push('%22' + COINS[coins[i]] + QUOTE + '%22');
-    if (inFx) symbols.push('%22' + FX + '%22');
+  function saveQuotes() {
+    store('quotes7', {prices: prices, changes: changes, at: pricesAt});
+  }
+
+  /** Binance 24h tickers for the BRL crypto pairs (BTC, ETH, SOL, USDC). */
+  function fetchBinance(done) {
+    var want = [];
+    for (var i = 0; i < NQ; i++) if (QUOTES[i].sym) want.push(QUOTES[i]);
+    var symbols = [];
+    for (var j = 0; j < want.length; j++) symbols.push('%22' + want[j].sym + '%22');
     var path = '/api/v3/ticker/24hr?type=MINI&symbols=%5B' + symbols.join(',') + '%5D';
-    // Binance.com refuses the US (HTTP 451); Binance.US answers the same call in dollars. data-api.binance.vision is
-    // Binance's own address for public market data, with Binance.com's pairs on another domain and certificate chain:
-    // it answers where a network blocks or intercepts api.binance.com (#375). A refusal skips it.
+    // api.binance.com is blocked in some networks and from the US (451); the other two answer the same call.
     var hosts = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api.binance.us'];
-    (function next(h, refused) {
+    (function next(h) {
       get(hosts[h] + path, {}, function (err, body) {
-        // A pair Binance doesn't list (HTTP 400): direct pairs, then USDT converted, then dollars, and no further: a
-        // 400 in dollars stops here. Binance.US has only dollar pairs: its 400 counts only where Binance.com refuses
-        // the US (HTTP 451), not after a timeout or a 5xx there.
-        if (err && err.message === 'HTTP 400' && (inFx || QUOTE !== 'USDT') && (h < 2 || refused)) {
-          fetchingPrices = false;
-          if (inFx) inDollars(); else fromUsdt();
-          refreshPrices();
+        if (err || !body || !body.length) {
+          if (h + 1 < hosts.length) next(h + 1); else done(err || new Error('no prices'));
           return;
         }
-        // Halted: dollars for this run, not saved like the 400's (the market may open again).
-        if (!err && !inFx && QUOTE !== 'USDT' && halted(body)) { fetchingPrices = false; CURRENCY = 'USD'; QUOTE = 'USDT'; refreshPrices(); return; }
-        if (err || !parsePrices(body)) {
-          var refusal = !!err && err.message === 'HTTP 451';
-          if (h + 1 < hosts.length && !(err && err.message === 'HTTP 400')) next(refusal ? 2 : h + 1, refused || refusal);
-          else fetchingPrices = false;
-          return;
+        for (var b = 0; b < body.length; b++) {
+          for (var k = 0; k < want.length; k++) {
+            if (body[b].symbol !== want[k].sym) continue;
+            var last = parseFloat(body[b].lastPrice), open = parseFloat(body[b].openPrice);
+            var idx = quoteIndex(want[k].key);
+            prices[idx] = last;
+            changes[idx] = open > 0 ? (last - open) / open * 100 : NaN;
+          }
         }
-        fetchingPrices = false;
-        pricesAt = Date.now();
-        store('prices', {quote: inFx ? FX : QUOTE, body: body, at: pricesAt});
-        if (inFx) store('fxFor', CURRENCY);
-        changed();
+        done(null);
       });
     })(0);
+  }
+
+  /** AwesomeAPI: USD/BRL direct, and the DXY basket (EUR, JPY, GBP, CAD, CHF, SEK against the dollar). */
+  function fetchAwesome(done) {
+    var pairs = 'USD-BRL,EUR-USD,JPY-USD,GBP-USD,CAD-USD,CHF-USD,SEK-USD';
+    get('https://economia.awesomeapi.com.br/json/last/' + pairs, {}, function (err, r) {
+      if (err || !r) { done(err || new Error('no fx')); return; }
+      function q(code) { return r[code]; }
+      var usd = q('USDBRL');
+      if (usd) {
+        var i = quoteIndex('usd');
+        prices[i] = parseFloat(usd.bid);
+        changes[i] = parseFloat(usd.pctChange);
+      }
+      // DXY = 50.14348112 · USDJPY^0.136 · USDCAD^0.091 · USDSEK^0.042 · USDCHF^0.036 / (EURUSD^0.576 · GBPUSD^0.119)
+      // AwesomeAPI gives EUR-USD and GBP-USD as rates, and JPY/CAD/CHF/SEK as "x in USD" = 1/USDx. bid now, and
+      // (bid − varBid) a day ago, so DXY now and DXY then give the 24h change.
+      function dxyFrom(field) {
+        function v(code, inv) { var p = q(code); if (!p) return NaN; var x = parseFloat(p[field]); return inv ? 1 / x : x; }
+        var eur = v('EURUSD', false), gbp = v('GBPUSD', false);
+        var jpy = v('JPYUSD', true), cad = v('CADUSD', true), chf = v('CHFUSD', true), sek = v('SEKUSD', true);
+        if ([eur, gbp, jpy, cad, chf, sek].some(function (x) { return isNaN(x) || !(x > 0); })) return NaN;
+        return 50.14348112 * Math.pow(jpy, 0.136) * Math.pow(cad, 0.091) * Math.pow(sek, 0.042) *
+               Math.pow(chf, 0.036) / (Math.pow(eur, 0.576) * Math.pow(gbp, 0.119));
+      }
+      // "open" per pair = bid − varBid (the day's change in value), so we can recompute DXY a day ago.
+      for (var code in r) if (r.hasOwnProperty(code)) r[code].open = (parseFloat(r[code].bid) - parseFloat(r[code].varBid)).toString();
+      var dxy = dxyFrom('bid'), dxyOpen = dxyFrom('open'), di = quoteIndex('dxy');
+      if (!isNaN(dxy)) {
+        prices[di] = dxy;
+        changes[di] = !isNaN(dxyOpen) && dxyOpen > 0 ? (dxy - dxyOpen) / dxyOpen * 100 : NaN;
+      }
+      done(null);
+    });
+  }
+
+  /** Ibovespa from Yahoo, through the TV service (Yahoo has no CORS). Only where TV.proxyGet exists. */
+  function fetchIbov() {
+    if (ibovFetching || !window.TV || !TV.proxyGet) return;
+    var now = Date.now();
+    if (now - ibovAt < 5 * 60000 && now >= ibovAt) return;
+    ibovFetching = true;
+    TV.proxyGet('https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?interval=1d&range=1d', function (err, body) {
+      ibovFetching = false;
+      try {
+        var m = body && body.chart && body.chart.result && body.chart.result[0] && body.chart.result[0].meta;
+        if (m && m.regularMarketPrice) {
+          var i = quoteIndex('ibov'), prev = m.chartPreviousClose || m.previousClose;
+          prices[i] = m.regularMarketPrice;
+          changes[i] = prev > 0 ? (m.regularMarketPrice - prev) / prev * 100 : NaN;
+          ibovAt = Date.now();
+          saveQuotes();
+          changed();
+        }
+      } catch (e) { /* leave IBOV blank */ }
+    });
+  }
+
+  function refreshPrices() {
+    fetchIbov();   // its own cadence and path; the rest share one pass below
+    if (!Prefs.quotes() || fetchingPrices) return;
+    var now = Date.now();
+    if (now - pricesAt < 5 * 60000 && now >= pricesAt) return;
+    fetchingPrices = true;
+    var pending = 2;
+    function one() { if (--pending > 0) return; fetchingPrices = false; pricesAt = Date.now(); saveQuotes(); changed(); }
+    fetchBinance(one);
+    fetchAwesome(one);
   }
 
   // MARK: - Picks (TMDB)
@@ -1310,6 +1340,29 @@ var Data = (function () {
       if (code >= 95) return 'thunderstorm';
       return 'rainy';
     },
-    coinName: function (i) { return i === 3 ? tr('Dollar') : ['Bitcoin', 'Ethereum', 'Solana'][i]; }
+    coinName: function (i) { return QUOTES[i] ? QUOTES[i].name : ''; },
+    /** The quote's short label for the logo chip (IBOV, DXY, USD, USDC, BTC, ETH, SOL). */
+    coinLabel: function (i) { return QUOTES[i] ? QUOTES[i].label : ''; },
+    /** The logo index into window.COINS for this quote, or null when it shows a text chip. */
+    coinLogo: function (i) { return QUOTES[i] ? QUOTES[i].logo : null; },
+    quoteCount: function () { return NQ; },
+    /** The big value, formatted for its kind: reais for 'brl', a plain grouped number for an index. */
+    quoteValue: function (i) {
+      var q = QUOTES[i], v = prices[i];
+      if (!q) return '';
+      if (q.fmt === 'index') return isNaN(v) ? '—' : fmt(v, v >= 1000 ? 0 : 2);
+      var s = SYMBOLS[CURRENCY] || CURRENCY + ' ';
+      return isNaN(v) ? s + '—' : s + (v >= 1000 ? fmt(v, 0) : fmt(v, 2));
+    },
+    /** The compact value for the top row. */
+    quoteCompact: function (i) {
+      var v = prices[i];
+      if (isNaN(v)) return '—';
+      if (v >= 1000000) return fmt(v / 1000000, 2) + 'M';
+      if (v >= 10000) return fmt(v / 1000, 1) + 'k';
+      if (v >= 1000) return fmt(v / 1000, 2) + 'k';
+      if (v >= 100) return fmt(v, v >= 1000 ? 0 : 1);
+      return fmt(v, 2);
+    }
   };
 })();

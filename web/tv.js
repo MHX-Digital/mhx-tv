@@ -813,6 +813,16 @@ var TV = (function () {
   return {
     name: webos ? 'webos' : samsung ? 'tizen' : 'browser',
 
+    /** HTTPS GET through our TV service, for a host that sends no CORS header (the Ibovespa from Yahoo).
+     *  webOS only; elsewhere it reports no service, and the caller leaves that quote blank. */
+    proxyGet: function (url, done) {
+      if (!webos) { done(new Error('no service')); return; }
+      luna('luna://' + self + '.service/http', {url: url}, function (res) {
+        if (res && res.returnValue && res.body) done(null, res.body);
+        else done(new Error((res && res.errorText) || 'proxy failed'));
+      });
+    },
+
     /** A TV with 1 to 1.5 GB (the lite class above): pictures past 1920 wide are kept from it. */
     lite: lite,
 

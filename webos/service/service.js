@@ -113,6 +113,36 @@ function call(uri, clientKey, done) {
   attempt(false);
 }
 
+// A narrow HTTPS GET proxy for the web page, only for hosts that send no CORS header (the Ibovespa from
+// Yahoo). The host is allow-listed here, so the page can't make the TV fetch anything else.
+var https = require('https');
+var ALLOWED = /^query[12]\.finance\.yahoo\.com$/;
+
+service.register('http', function (message) {
+  var p = message.payload || {};
+  var url = p.url || '';
+  var m = /^https:\/\/([^\/]+)(\/.*)?$/.exec(url);
+  if (!m || !ALLOWED.test(m[1])) {
+    message.respond({returnValue: false, errorText: 'Host not allowed'});
+    return;
+  }
+  var done = false;
+  function finish(res) { if (done) return; done = true; message.respond(res); }
+  var timer = setTimeout(function () { finish({returnValue: false, errorText: 'timeout'}); }, 10000);
+  var req = https.get(url, {headers: {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}}, function (r) {
+    var buf = '';
+    r.on('data', function (c) { buf += c; if (buf.length > 1048576) req.destroy(); });
+    r.on('end', function () {
+      clearTimeout(timer);
+      var json = null;
+      try { json = JSON.parse(buf); } catch (e) {}
+      if (json) finish({returnValue: true, body: json});
+      else finish({returnValue: false, errorText: 'bad json'});
+    });
+  });
+  req.on('error', function () { clearTimeout(timer); finish({returnValue: false, errorText: 'request error'}); });
+});
+
 service.register('ssap', function (message) {
   var p = message.payload || {};
   // Only the app list, the one call the page makes: nothing else goes to the TV's API, nor gets its client key.

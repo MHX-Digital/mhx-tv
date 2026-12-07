@@ -29,8 +29,12 @@
   }
 
   function coin(i, parent) {
-    var c = window.COINS && window.COINS[i];
-    if (!c) return;
+    // A quote with a crypto logo draws it; the rest (IBOV, DXY, USD, USDC) get a short text chip.
+    var logo = Data.coinLogo(i), c = logo !== null && window.COINS && window.COINS[logo];
+    if (!c) {
+      el('span', 'qlabel', parent, Data.coinLabel(i));
+      return;
+    }
     var ns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 32 32');
@@ -535,7 +539,7 @@
     for (var i = 0; i < coins.length; i++) {
       var item = el('span', 'q', q);
       coin(coins[i], item);
-      el('span', '', item, Data.compact(Data.prices[coins[i]]));
+      el('span', '', item, Data.quoteCompact(coins[i]));
     }
   }
 
@@ -880,12 +884,13 @@
     el('div', 'head', card, tr('Crypto'));
     var stale = Data.staleness(Data.pricesAt, 5 * 60000);
     el('div', 'side', card, stale ? trf('quotes|{ago}', {ago: stale}) : tr('24h change'));
+    var step = coins.length > 5 ? 42 : 52;   // MHX: tighter spacing so all seven quotes fit the panel
     for (var j = 0; j < coins.length; j++) {
       var i = coins[j], row = el('div', 'coin', card);
-      row.style.top = (86 + 52 * j) + 'px';
+      row.style.top = (82 + step * j) + 'px';
       coin(i, row);
       el('span', 'n', row, Data.coinName(i));
-      el('span', 'p', row, Data.money(Data.prices[i]));
+      el('span', 'p', row, Data.quoteValue(i));
       var ch = Data.changes[i];
       if (!isNaN(ch)) el('span', 'c ' + (ch >= 0 ? 'up' : 'down'), row, Data.change(ch));
     }
@@ -991,11 +996,9 @@
       {label: tr('Quotes widget'), toggle: Prefs.quotes(),
         step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
     ];
-    var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
-    var count = Data.dollarRow() ? 4 : 3;
-    for (var i = 0; i < count; i++) {
+    for (var i = 0; i < Data.quoteCount(); i++) {
       (function (i) {
-        rows.push({label: names[i], toggle: Prefs.quotes() && Prefs.coin(i), dim: !Prefs.quotes(),
+        rows.push({label: Data.coinName(i), toggle: Prefs.quotes() && Prefs.coin(i), dim: !Prefs.quotes(),
           step: function () { if (Prefs.quotes()) { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); } }});
       })(i);
     }
