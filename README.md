@@ -1,3 +1,8 @@
+> **MHX fork.** A one-screen home for an LG 65QNED70BSA (webOS 11.2): clock, four apps, seven BRL quotes and the
+> weather with rain probability. Based on [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv)
+> (MIT), with [danielthejoker18/FreeMyTvWebOS](https://github.com/danielthejoker18/FreeMyTvWebOS) (MIT) as reference.
+> What we built, what the TV allows and every bug with its lesson: [LESSONS.md](LESSONS.md).
+
 <div align="center">
 
 <img src="docs/assets/icon-512.png" width="96" alt="">
