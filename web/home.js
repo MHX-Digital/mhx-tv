@@ -712,6 +712,7 @@
       startAt(t, startX + i * (tw + gap));
       face(shelf[i], t, wordFit(shelf[i].title, tw, 30));
       hover(t, Z.SHELF, i);
+      t.style.webkitAnimationDelay = t.style.animationDelay = (80 + i * 50) + 'ms';
     }
     tileStep = 0; tileLeft = startX;
     slide(tiles, 0);
@@ -793,11 +794,13 @@
     drawerInputs = 0;
     var coins = Data.activeCoins(), n = coins.length, gap = 16, top = 480;
     var tw = Math.min(236, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n));
-    var lbl = el('div', 'section', d, tr('Crypto')); startAt(lbl, 84); lbl.style.top = (top - 42) + 'px';
+    var lbl = el('div', 'section', d, tr('Crypto')); startAt(lbl, 84); lbl.style.top = (top - 40) + 'px';
+    lbl.style.webkitAnimationDelay = lbl.style.animationDelay = '260ms';
     var xPos = 80;
     for (var k = 0; k < n; k++) {
       var qi = coins[k], key = el('div', 'key glass quote', d);
       startAt(key, xPos); key.style.width = tw + 'px'; key.style.top = top + 'px';
+      key.style.webkitAnimationDelay = key.style.animationDelay = (300 + k * 45) + 'ms';
       el('div', 'qtile-name', key, Data.coinLabel(qi));
       el('div', 'qtile-val', key, Data.quoteValue(qi));
       var ch = Data.changes[qi];
@@ -860,7 +863,7 @@
       w.id = 'weather';
       startAt(w, 80);
       w.style.width = (1840 - 80) + 'px';
-      if (ONE) w.style.top = '650px';   // MHX one-screen: weather below the quotes row
+      if (ONE) { w.style.top = '650px'; w.style.webkitAnimationDelay = w.style.animationDelay = '640ms'; }   // MHX one-screen: weather below the quotes row
       renderWeather(w);
     }
   }
@@ -2269,6 +2272,10 @@
 
   I18N.set(Prefs.language());
   direction();
+  // MHX one-screen: a staggered entrance on cold start only. Removed once the board is in, so data refreshes and
+  // later rebuilds (the weather panel, a reopen) never animate again.
+  function endEnter() { setClass(body, 'enter', false); }
+  if (ONE) { setClass(body, 'enter', true); setTimeout(endEnter, 8000); }
   I18N.setClock(Prefs.clockFormat());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
@@ -2284,6 +2291,7 @@
     renderAll();
     restInDrawer();
     Data.refresh();
+    if (ONE) setTimeout(endEnter, 1600);
   });
   setInterval(function () {
     if (resting()) return;

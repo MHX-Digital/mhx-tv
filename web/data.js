@@ -402,7 +402,9 @@ var Data = (function () {
   (function () {
     var p = stored('quotes7');
     if (p && p.prices && p.prices.length === NQ) {
-      for (var i = 0; i < NQ; i++) { prices[i] = p.prices[i]; changes[i] = p.changes[i]; }
+      // JSON keeps NaN as null: a quote that had no value when saved must come back as NaN, not null
+      // (isNaN(null) is false, so a null reached fmt() and threw, which stopped the whole first render).
+      for (var i = 0; i < NQ; i++) { prices[i] = num(p.prices[i]); changes[i] = num(p.changes[i]); }
       pricesAt = p.at;
     }
   })();
@@ -1204,7 +1206,11 @@ var Data = (function () {
 
   // MARK: - Formatting
 
+  /** A number, or NaN for anything else (null and strings from storage or an API). */
+  function num(v) { return typeof v === 'number' ? v : NaN; }
+
   function fmt(v, digits) {
+    if (typeof v !== 'number' || isNaN(v)) return '—';   // never throw on a missing value
     // Old WebKit (Tizen 2) has no Intl: toLocaleString ignores its options and prints every digit, without failing.
     // English separators there; a per-language table if someone asks.
     if (typeof Intl === 'undefined') return I18N.digits(v.toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
