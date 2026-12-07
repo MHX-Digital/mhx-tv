@@ -90,6 +90,8 @@ def read_config(path):
         'browserTileName': values.get('browser_tile_name', '').strip(),
         'browserTileUrl': values.get('browser_tile_url', '').strip(),
         'debugQuotes': values.get('debug_quotes', 'false').lower() == 'true',
+        # MHX: one-screen dashboard (clock left, apps right, quotes and weather visible, no drawer).
+        'oneScreen': values.get('one_screen', 'false').lower() == 'true',
     }
 
 

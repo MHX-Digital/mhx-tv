@@ -741,3 +741,14 @@ body.rtl { font-family: 'Inter', 'Noto Sans Arabic', 'SamsungOne', 'Segoe UI', T
 .rtl #ambient .clock { left: auto; right: 96px; }
 .rtl #ambient .date { left: auto; right: 108px; }
 .rtl #ambient .side { right: auto; left: 108px; text-align: left; }
+
+/* MHX one-screen dashboard: clock left, apps right, quotes + weather always visible, no drawer. */
+.one #title, .one #tabs, .one #quotes, .one #cards, .one #smallclock { display: none !important; }
+.one #clock { display: block !important; left: 80px; top: 110px; }
+.one #clock .time { font-size: 150px; }
+.one #clock .date { font-size: 34px; margin-top: 14px; }
+.one #home { -webkit-transform: none !important; transform: none !important; }
+.one #drawer { -webkit-transform: none !important; transform: none !important; opacity: 1 !important; pointer-events: none; }
+.one #top { opacity: 1 !important; }
+.one .section { position: absolute; font-size: 22px; font-weight: 700; color: #8E8E93; letter-spacing: 0.3px; }
+.night.one .section { color: rgba(245, 245, 247, 0.55); }

@@ -77,9 +77,12 @@
   // mirror what isn't placed here.
   var rtl = false;
 
+  var ONE = !!(window.CONFIG && CONFIG.oneScreen);   // MHX one-screen dashboard
+
   function direction() {
     rtl = I18N.rtl;
     setClass(body, 'rtl', rtl);
+    setClass(body, 'one', ONE);
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
   }
 
@@ -695,7 +698,28 @@
 
   var shelfFirst = 0, tileStep = 0, tileLeft = 0;
 
+  function renderShelfOne() {
+    // MHX one-screen: the four apps as a right-aligned row in the upper-right band.
+    $('platter').style.display = 'none';
+    var tiles = $('tiles'); tiles.innerHTML = '';
+    var n = shelf.length, gap = 40, areaLeft = 760, areaRight = 1840, top = 170;
+    var tw = Math.min(252, (areaRight - areaLeft - Math.max(0, n - 1) * gap) / Math.max(1, n));
+    var th = tw * 9 / 16;
+    var startX = areaRight - (n * tw + Math.max(0, n - 1) * gap);
+    for (var i = 0; i < n; i++) {
+      var t = el('div', 'tile', tiles);
+      t.style.top = top + 'px'; t.style.width = tw + 'px'; t.style.height = th + 'px';
+      startAt(t, startX + i * (tw + gap));
+      face(shelf[i], t, wordFit(shelf[i].title, tw, 30));
+      hover(t, Z.SHELF, i);
+    }
+    tileStep = 0; tileLeft = startX;
+    slide(tiles, 0);
+    st.shelf = Math.min(st.shelf, Math.max(0, shelf.length - 1));
+  }
+
   function renderShelf() {
+    if (ONE) { renderShelfOne(); return; }
     var n = Math.min(shelf.length, SHELF_VISIBLE), gap = 48, pad = 40;
     // 16:9 tiles, as on Android: never taller than 126, and the glass keeps its bottom edge.
     var tw = Math.min(126 * 16 / 9, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n)), th = tw * 9 / 16;
@@ -761,7 +785,31 @@
 
   var drawerItems = [], drawerInputs = 0;
 
+  function renderDrawerOne() {
+    // MHX one-screen: quotes as a static, non-selectable row; weather below. Nothing here takes focus.
+    var d = $('drawer');
+    d.innerHTML = '';
+    drawerItems = [];
+    drawerInputs = 0;
+    var coins = Data.activeCoins(), n = coins.length, gap = 16, top = 480;
+    var tw = Math.min(236, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n));
+    var lbl = el('div', 'section', d, tr('Crypto')); startAt(lbl, 84); lbl.style.top = (top - 42) + 'px';
+    var xPos = 80;
+    for (var k = 0; k < n; k++) {
+      var qi = coins[k], key = el('div', 'key glass quote', d);
+      startAt(key, xPos); key.style.width = tw + 'px'; key.style.top = top + 'px';
+      el('div', 'qtile-name', key, Data.coinLabel(qi));
+      el('div', 'qtile-val', key, Data.quoteValue(qi));
+      var ch = Data.changes[qi];
+      if (!isNaN(ch)) el('div', 'qtile-chg ' + (ch >= 0 ? 'up' : 'down'), key, Data.change(ch));
+      xPos += tw + gap;
+    }
+    renderPanels();
+    var w = $('weather'); if (w) w.style.top = '650px';
+  }
+
   function renderDrawer() {
+    if (ONE) { renderDrawerOne(); return; }
     // MHX: the drawer holds the quotes as separate cards (no inputs, no All Apps / Settings shortcuts).
     var d = $('drawer');
     d.innerHTML = '';
@@ -812,6 +860,7 @@
       w.id = 'weather';
       startAt(w, 80);
       w.style.width = (1840 - 80) + 'px';
+      if (ONE) w.style.top = '650px';   // MHX one-screen: weather below the quotes row
       renderWeather(w);
     }
   }
