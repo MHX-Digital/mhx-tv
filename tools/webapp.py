@@ -89,6 +89,7 @@ def read_config(path):
         # MHX: an extra shelf tile that opens the TV browser at a URL (empty name disables it).
         'browserTileName': values.get('browser_tile_name', '').strip(),
         'browserTileUrl': values.get('browser_tile_url', '').strip(),
+        'debugQuotes': values.get('debug_quotes', 'false').lower() == 'true',
     }
 
 

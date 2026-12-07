@@ -407,6 +407,12 @@ var Data = (function () {
     store('quotes7', {prices: prices, changes: changes, at: pricesAt});
   }
 
+  /** GET JSON through the TV service on webOS (no CORS/TLS surprises there), or a plain XHR elsewhere. */
+  function fetchJson(url, done) {
+    if (window.TV && TV.name === 'webos' && TV.proxyGet) TV.proxyGet(url, done);
+    else get(url, {}, done);
+  }
+
   /** Binance 24h tickers for the BRL crypto pairs (BTC, ETH, SOL, USDC). */
   function fetchBinance(done) {
     var want = [];
@@ -417,7 +423,7 @@ var Data = (function () {
     // api.binance.com is blocked in some networks and from the US (451); the other two answer the same call.
     var hosts = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api.binance.us'];
     (function next(h) {
-      get(hosts[h] + path, {}, function (err, body) {
+      fetchJson(hosts[h] + path, function (err, body) {
         if (err || !body || !body.length) {
           if (h + 1 < hosts.length) next(h + 1); else done(err || new Error('no prices'));
           return;
@@ -1346,6 +1352,11 @@ var Data = (function () {
     /** The logo index into window.COINS for this quote, or null when it shows a text chip. */
     coinLogo: function (i) { return QUOTES[i] ? QUOTES[i].logo : null; },
     quoteCount: function () { return NQ; },
+    debugPrices: function () {
+      var out = [];
+      for (var i = 0; i < NQ; i++) out.push(QUOTES[i].label + '=' + (isNaN(prices[i]) ? 'NaN' : prices[i].toFixed(0)) + '/' + (Prefs.coin(i) ? 'on' : 'off'));
+      return out.join(' ');
+    },
     /** The big value, formatted for its kind: reais for 'brl', a plain grouped number for an index. */
     quoteValue: function (i) {
       var q = QUOTES[i], v = prices[i];

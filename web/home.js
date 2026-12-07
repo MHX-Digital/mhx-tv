@@ -519,8 +519,7 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    var own = boxKey() !== 'live';
-    var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['settings', tr('light|Settings')]];
+    var defs = [['settings', tr('light|Settings')]];   // MHX: only the Settings button (Live TV removed)
     for (var b = 0; b < defs.length; b++) {
       var r = el('button', 'round' + (b === defs.length - 1 ? ' last' : ''), buttons);
       sym(defs[b][0], r);
@@ -763,35 +762,25 @@
   var drawerItems = [], drawerInputs = 0;
 
   function renderDrawer() {
+    // MHX: the drawer holds the quotes as separate cards (no inputs, no All Apps / Settings shortcuts).
     var d = $('drawer');
     d.innerHTML = '';
     drawerItems = [];
-    var shown = orderedInputs();
-    for (var i = 0; i < shown.length; i++) {
-      var x = shown[i];
-      drawerItems.push({label: x.label || tr('Live TV'), symbol: x.symbol, off: !x.connected, run: launcher(x.id, x.label)});
-    }
-    drawerInputs = drawerItems.length;
-    drawerItems.push({label: tr('All Apps'), symbol: 'apps', run: openApps});
-    drawerItems.push({label: tr('Home Settings'), symbol: 'settings', run: openSettings});
-    if (TV.canOpenSettings) drawerItems.push({label: tr('TV Settings'), symbol: 'tv_settings', run: tvSettings});
-    // samsung_hub_shortcut: where another tool made Free My TV the TV's Home app, the Home key no longer opens Smart
-    // Hub, so the drawer keeps a way to it. A product name: not translated.
-    if (TV.canOpenHub) drawerItems.push({label: 'Smart Hub', symbol: 'home', run: smartHub});
-    var n = drawerItems.length, gap = 18, groupGap = 56, groups = drawerInputs > 0 && drawerInputs < n ? 2 : 1;
-    var tw = Math.min(230, (1760 - Math.max(0, n - groups) * gap - (groups - 1) * groupGap) / Math.max(1, n));
+    drawerInputs = 0;
+    var coins = Data.activeCoins();
+    for (var i = 0; i < coins.length; i++) drawerItems.push({quote: coins[i]});
+    var n = drawerItems.length, gap = 16;
+    var tw = Math.min(236, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n));
     var xPos = 80;
+    if (n) startAt(el('div', 'row-title', d, tr('Crypto')), 84);
     for (var k = 0; k < n; k++) {
-      if (k === drawerInputs && k > 0) {
-        xPos += groupGap - gap;
-        startAt(el('div', 'row-title', d, tr('Shortcuts')), xPos + 4);
-      }
-      if (k === 0 && drawerInputs) startAt(el('div', 'row-title', d, tr('Inputs')), 84);
-      var item = drawerItems[k], key = el('div', 'key glass' + (item.off ? ' off' : ''), d);
+      var qi = drawerItems[k].quote, key = el('div', 'key glass quote', d);
       startAt(key, xPos);
       key.style.width = tw + 'px';
-      sym(item.symbol, key);
-      el('div', 'label', key, I18N.name(item.label));
+      el('div', 'qtile-name', key, Data.coinLabel(qi));
+      el('div', 'qtile-val', key, Data.quoteValue(qi));
+      var ch = Data.changes[qi];
+      if (!isNaN(ch)) el('div', 'qtile-chg ' + (ch >= 0 ? 'up' : 'down'), key, Data.change(ch));
       hover(key, Z.DRAWER, k);
       xPos += tw + gap;
     }
@@ -803,22 +792,13 @@
     var d = $('drawer');
     var old = d.querySelectorAll('.panel');
     for (var o = 0; o < old.length; o++) d.removeChild(old[o]);
-    var wx = Prefs.weather(), coins = Data.activeCoins(), qt = coins.length > 0;
-    var split = 80 + 1760 * 0.585;
-    if (wx) {
+    // MHX: the quotes are tiles now, so the drawer's lower panel is just the weather, full width.
+    if (Prefs.weather()) {
       var w = el('div', 'panel glass', d);
       w.id = 'weather';
       startAt(w, 80);
-      w.style.width = ((qt ? split - 16 : 1840) - 80) + 'px';
+      w.style.width = (1840 - 80) + 'px';
       renderWeather(w);
-    }
-    if (qt) {
-      var q = el('div', 'panel glass', d);
-      q.id = 'prices';
-      var left = wx ? split + 16 : 80;
-      startAt(q, left);
-      q.style.width = (1840 - left) + 'px';
-      renderPrices(q, coins);
     }
   }
 
@@ -1784,8 +1764,7 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top < 3) return;
-        if (st.top === 3) { var box2 = boxTV(); if (box2) launcher(box2.id, boxLabel())(); }
-        else openSettings();   // MHX build: HDMI Inputs button removed, so index 4 is Settings
+        openSettings();   // MHX build: the only round button is Settings (index 3)
         return;
       case Z.CARDS:
         openTarget(cards[st.card], pickTarget(cards[st.card]));
@@ -1794,7 +1773,7 @@
         if (shelf[st.shelf]) launcher(shelf[st.shelf].id, shelf[st.shelf].title)();
         return;
       case Z.DRAWER:
-        if (drawerItems[st.drawer]) drawerItems[st.drawer].run();
+        if (drawerItems[st.drawer] && drawerItems[st.drawer].run) drawerItems[st.drawer].run();   // quote cards have no action
         return;
       case Z.APPS:
         if (others[st.grid]) launcher(others[st.grid].id, others[st.grid].title)();
@@ -1855,7 +1834,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(4, st.top + dx));   // without the picks the tabs can't hold focus (MHX: 2 round buttons, max index 4)
+          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(3, st.top + dx));   // MHX: one round button (Settings) at index 3
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }

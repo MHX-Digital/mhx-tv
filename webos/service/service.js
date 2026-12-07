@@ -116,7 +116,7 @@ function call(uri, clientKey, done) {
 // A narrow HTTPS GET proxy for the web page, only for hosts that send no CORS header (the Ibovespa from
 // Yahoo). The host is allow-listed here, so the page can't make the TV fetch anything else.
 var https = require('https');
-var ALLOWED = /^query[12]\.finance\.yahoo\.com$/;
+var ALLOWED = /^(query[12]\.finance\.yahoo\.com|api\.binance\.com|data-api\.binance\.vision|api\.binance\.us)$/;
 
 service.register('http', function (message) {
   var p = message.payload || {};
