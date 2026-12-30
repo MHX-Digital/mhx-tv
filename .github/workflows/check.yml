@@ -5,7 +5,7 @@ name: Check
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, test]
 
 permissions:
   contents: read
@@ -20,10 +20,12 @@ jobs:
     name: Google TV app
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       # The JDK and SDK the README asks for, not whatever the runner image has (build.sh takes the newest it finds,
       # so a newer android.jar would let through a call that breaks everyone's build).
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
@@ -39,5 +41,7 @@ jobs:
     name: Translations, LG and Samsung
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: tools/check.sh web

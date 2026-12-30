@@ -17,7 +17,7 @@ No ads, no scrolling, no root. Built on webOS with Claude Code.
 
 <br>
 
-![webOS 11](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;![No root](https://img.shields.io/badge/root-not%20needed-2ea44f?style=flat-square)&nbsp;![ES5](https://img.shields.io/badge/JavaScript-ES5-f7df1e?style=flat-square)&nbsp;![Live](https://img.shields.io/badge/quotes-live%20WebSocket-0a84ff?style=flat-square)&nbsp;![MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)
+[![Check](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml/badge.svg)](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml)&nbsp;![webOS 11](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;![No root](https://img.shields.io/badge/root-not%20needed-2ea44f?style=flat-square)&nbsp;![ES5](https://img.shields.io/badge/JavaScript-ES5-f7df1e?style=flat-square)&nbsp;![Live](https://img.shields.io/badge/quotes-live%20WebSocket-0a84ff?style=flat-square)&nbsp;![MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)
 
 </div>
 
@@ -98,6 +98,11 @@ MHX TV is a fork of two open projects, both MIT:
 
 Weather by [Open-Meteo](https://open-meteo.com). Quotes by [Binance](https://www.binance.com),
 [AwesomeAPI](https://docs.awesomeapi.com.br) and Yahoo Finance. Made by [MHX Digital](https://github.com/MHX-Digital).
+
+## Community
+
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) ·
+[Support](SUPPORT.md) · [Governance](GOVERNANCE.md) · [Changelog](CHANGELOG.md) · [Notices](NOTICE.md)
 
 ## License
 
