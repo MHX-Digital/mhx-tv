@@ -4,39 +4,57 @@
 
 # MHX TV
 
-**A one-screen home for an LG TV that a trader actually wants to look at.**
+**Turn your LG TV into a calm market board: clock, your apps, live crypto and FX in BRL, and the weather.**
 
-The time, your four apps, live BRL quotes and the weather, all on a single calm screen.<br>
-No ads, no scrolling, no root. Built on webOS with Claude Code.
+One screen. No ads, no scrolling, no root.
 
-[What you get](#what-you-get) · [Live quotes](#live-quotes) · [Install](#install) · [Lessons](LESSONS.md) · [Credits](#credits)
+[![Release](https://img.shields.io/github/v/release/MHX-Digital/mhx-tv?style=flat-square)](https://github.com/MHX-Digital/mhx-tv/releases)&nbsp;[![Check](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml/badge.svg)](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml)&nbsp;[![CodeQL](https://github.com/MHX-Digital/mhx-tv/actions/workflows/codeql.yml/badge.svg)](https://github.com/MHX-Digital/mhx-tv/actions/workflows/codeql.yml)&nbsp;![webOS](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&nbsp;[![Stars](https://img.shields.io/github/stars/MHX-Digital/mhx-tv?style=flat-square)](https://github.com/MHX-Digital/mhx-tv/stargazers)
+
+[Quick start](#quick-start) · [Features](#features) · [How it works](#how-it-works) · [Lessons](LESSONS.md) · [Security](#security) · [Contributing](CONTRIBUTING.md)
 
 <img src=".github/mhx-tv-home.jpg" width="880" alt="MHX TV on an LG 65QNED70BSA: a big clock on the left, Netflix, YouTube, Prime Video and Disney+ on the right, seven quote cards in reais and the hourly weather for Manaus with rain chances">
 
 <sub>The real screen of an LG 65QNED70BSA (webOS 11.2), captured over the network.</sub>
 
-<br>
-
-[![Check](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml/badge.svg)](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml)&nbsp;![webOS 11](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;![No root](https://img.shields.io/badge/root-not%20needed-2ea44f?style=flat-square)&nbsp;![ES5](https://img.shields.io/badge/JavaScript-ES5-f7df1e?style=flat-square)&nbsp;![Live](https://img.shields.io/badge/quotes-live%20WebSocket-0a84ff?style=flat-square)&nbsp;![MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)
-
 </div>
 
-## What you get
+## Quick start
 
-- **One screen, nothing to scroll.** A large clock and the date on the left, Netflix, YouTube, Prime Video and Disney+
-  on the right, the settings gear in the corner. Below, seven quotes and the weather. The remote only ever lands on
-  the four apps and the gear.
-- **Markets at a glance.** IBOV, DXY, USD, USDT, BTC, ETH and SOL, every money value in **R$**, each with its 24h
-  change in green or red.
-- **Live, not "five minutes ago".** BTC, ETH, SOL and USDT tick on screen as the market moves (see
-  [Live quotes](#live-quotes)).
-- **Weather that answers "do I need an umbrella?"** The temperature, the sky, UV, the next six hours and the chance
-  of rain for each of them, with sunrise and sunset.
-- **It stays awake.** While the board is on screen the TV does not drift into its screensaver. Open Netflix and the
-  TV behaves exactly as before.
-- **Calm by design.** One short entrance when the app opens, then stillness: numbers never animate for show, and
-  focus moves with a quick 180 ms lift. Motion follows [emilkowalski/skills](https://github.com/emilkowalski/skills).
-- **Safe.** No root, nothing of LG's removed. Uninstalling the app brings everything back.
+With the TV in [Developer Mode](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app) and on
+the same network as your computer (Python 3, no LG SDK):
+
+```bash
+git clone https://github.com/MHX-Digital/mhx-tv.git && cd mhx-tv
+cp config.example.properties config.properties   # set one_screen=true and your city
+python webos/build.py
+python webos/install.py <TV IP>                  # type the passphrase shown on the TV
+```
+
+## Features
+
+| | |
+| --- | --- |
+| **One screen** | Clock and date, four apps, seven quotes and the weather. The remote only lands on the apps and the gear. |
+| **Markets in R$** | IBOV, DXY, USD, USDT, BTC, ETH and SOL with 24h change. |
+| **Live prices** | Crypto ticks over Binance's public WebSocket. No API key. |
+| **Rain at a glance** | Six-hour forecast with the chance of rain, UV, sunrise and sunset. |
+| **Calm motion** | One short entrance, then stillness. Inspired by [emilkowalski/skills](https://github.com/emilkowalski/skills). |
+| **Stays on** | A tiny muted video loop keeps the TV from dropping into its screensaver while the board is open. |
+| **Safe** | No root, nothing removed. Uninstall and the TV is as before. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph TV[LG webOS TV]
+    A[Web app, ES5] -->|luna| S[On-TV Node service]
+  end
+  A -->|WebSocket| B[Binance]
+  A -->|HTTPS| F[AwesomeAPI and Open-Meteo]
+  S -->|allow-listed HTTPS| Y[Yahoo Finance]
+  PC[Your computer] -->|Developer Mode SSH: install| TV
+  PC -->|local control API| TV
+```
 
 ## Live quotes
 
@@ -49,26 +67,15 @@ No ads, no scrolling, no root. Built on webOS with Claude Code.
 
 No API keys, no accounts. The screen repaints only the numbers, at most once a second, so the TV's chip stays cool.
 
-## Install
+## Updating and tools
 
-You need the TV and a computer on the same network, Python 3, and the TV in
-[Developer Mode](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app).
+Bump `version` in `webos/appinfo.json`, then reinstall (webOS keeps the old page otherwise):
 
 ```bash
-# 1. Build the app (no LG SDK needed)
-python webos/build.py
-
-# 2. Install it. The first time, type the Key Server passphrase shown on the TV.
-python webos/install.py <TV IP>
-
-# 3. Updating? Bump webos/appinfo.json "version", then:
-python webos/install.py <TV IP> --uninstall && python webos/install.py <TV IP>
+python webos/build.py && python webos/install.py <TV IP> --uninstall && python webos/install.py <TV IP>
 ```
 
-Your city, the shelf and the flags live in `config.properties` (git-ignored). The one-screen board is
-`one_screen=true`.
-
-Developer Mode lasts about 40 days. `webos/renew.py` extends it, and a weekly Windows scheduled task keeps it alive.
+Developer Mode expires in about 40 days; `webos/renew.py` extends it.
 
 ### Handy tools
 
@@ -85,6 +92,21 @@ Developer Mode lasts about 40 days. `webos/renew.py` extends it, and a weekly Wi
 Every bug, its real cause and the lesson to carry into the next TV app are in **[LESSONS.md](LESSONS.md)**: what this
 TV allows without root, why a reinstall can keep running old code, why `isNaN(null)` blanked the whole board, how to
 keep a webOS TV awake, and how to make thin markets feel live.
+
+## Roadmap
+
+- [ ] Confirm on hardware that the TV stays awake through long idle periods
+- [ ] Test on more LG models and webOS versions
+- [ ] Choose quotes and apps from the settings screen
+- [ ] English screenshots and UI walkthrough
+
+Ideas are welcome in [issues](https://github.com/MHX-Digital/mhx-tv/issues).
+
+## Security
+
+Report vulnerabilities [privately](https://github.com/MHX-Digital/mhx-tv/security/advisories/new), never in a public issue. See the
+[security policy](SECURITY.md) and [privacy notice](PRIVACY.md). The repository runs CodeQL, secret scanning with
+push protection and Dependabot.
 
 ## Credits
 

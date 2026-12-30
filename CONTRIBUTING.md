@@ -4,9 +4,9 @@ Thanks for helping. Please open an issue before large changes, new dependencies 
 
 ## Flow
 
-1. Branch from `test`: `feat/...`, `fix/...`, `docs/...` or `chore/...`.
+1. Fork, and branch from `test`.
 2. Open a pull request into `test`. CI must pass.
-3. A maintainer promotes `test` to `main` through a second pull request after checking it on a TV.
+3. A maintainer advances `main` to `test` once the checks are green.
 
 Commits and documentation are in English; messages use the imperative ("Add", "Fix"). Strings shown on screen go
 through the catalogues (`tools/translate.py`).
