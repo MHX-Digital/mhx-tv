@@ -97,7 +97,7 @@ MHX TV is a fork of two open projects, both MIT:
   `third_party/`.
 
 Weather by [Open-Meteo](https://open-meteo.com). Quotes by [Binance](https://www.binance.com),
-[AwesomeAPI](https://docs.awesomeapi.com.br) and Yahoo Finance. Made by [MHX Digital](https://github.com/neomaike).
+[AwesomeAPI](https://docs.awesomeapi.com.br) and Yahoo Finance. Made by [MHX Digital](https://github.com/MHX-Digital).
 
 ## License
 

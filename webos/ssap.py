@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Minimal LG SSAP (ThinQ remote) client, to probe what this TV allows over the network API.
 
-    python3 webos/ssap.py 192.168.0.24 probe      # register (on-screen prompt) then test reads/controls
-    python3 webos/ssap.py 192.168.0.24 toast "hi" # show a toast
-    python3 webos/ssap.py 192.168.0.24 screenoff  # turn the screen off (sound stays)
+    python3 webos/ssap.py 192.168.1.50 probe      # register (on-screen prompt) then test reads/controls
+    python3 webos/ssap.py 192.168.1.50 toast "hi" # show a toast
+    python3 webos/ssap.py 192.168.1.50 screenoff  # turn the screen off (sound stays)
 
 Pairing: the TV shows a prompt the first time; accept it with the remote. The returned client-key is
 saved to ~/.ssh/freemytv_ssap_<IP>.json so later runs don't prompt. No login, no cloud. Stdlib only
