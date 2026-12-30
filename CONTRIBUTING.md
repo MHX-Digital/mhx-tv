@@ -5,8 +5,8 @@ Thanks for helping. Please open an issue before large changes, new dependencies 
 ## Flow
 
 1. Fork, and branch from `test`.
-2. Open a pull request into `test`. CI must pass.
-3. A maintainer advances `main` to `test` once the checks are green.
+2. Open a pull request into `test`. The checks below must pass.
+3. A maintainer advances `main` to `test` after running `tools/ci-local.sh`.
 
 Commits and documentation are in English; messages use the imperative ("Add", "Fix"). Strings shown on screen go
 through the catalogues (`tools/translate.py`).

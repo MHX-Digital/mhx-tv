@@ -8,7 +8,7 @@
 
 One screen. No ads, no scrolling, no root.
 
-[![Release](https://img.shields.io/github/v/release/MHX-Digital/mhx-tv?style=flat-square)](https://github.com/MHX-Digital/mhx-tv/releases)&nbsp;[![Check](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml/badge.svg)](https://github.com/MHX-Digital/mhx-tv/actions/workflows/check.yml)&nbsp;[![CodeQL](https://github.com/MHX-Digital/mhx-tv/actions/workflows/codeql.yml/badge.svg)](https://github.com/MHX-Digital/mhx-tv/actions/workflows/codeql.yml)&nbsp;![webOS](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&nbsp;[![Stars](https://img.shields.io/github/stars/MHX-Digital/mhx-tv?style=flat-square)](https://github.com/MHX-Digital/mhx-tv/stargazers)
+[![Release](https://img.shields.io/github/v/release/MHX-Digital/mhx-tv?style=flat-square)](https://github.com/MHX-Digital/mhx-tv/releases)&nbsp;![webOS](https://img.shields.io/badge/webOS-11.2-a50034?style=flat-square)&nbsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&nbsp;[![Stars](https://img.shields.io/github/stars/MHX-Digital/mhx-tv?style=flat-square)](https://github.com/MHX-Digital/mhx-tv/stargazers)
 
 [Quick start](#quick-start) · [Features](#features) · [How it works](#how-it-works) · [Lessons](LESSONS.md) · [Security](#security) · [Contributing](CONTRIBUTING.md)
 
@@ -105,8 +105,8 @@ Ideas are welcome in [issues](https://github.com/MHX-Digital/mhx-tv/issues).
 ## Security
 
 Report vulnerabilities [privately](https://github.com/MHX-Digital/mhx-tv/security/advisories/new), never in a public issue. See the
-[security policy](SECURITY.md) and [privacy notice](PRIVACY.md). The repository runs CodeQL, secret scanning with
-push protection and Dependabot.
+[security policy](SECURITY.md) and [privacy notice](PRIVACY.md). The repository has secret scanning with push protection and
+Dependabot alerts enabled.
 
 ## Credits
 

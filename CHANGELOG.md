@@ -6,7 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Open-source governance: security, privacy, contribution, conduct, support and governance documents.
-- CodeQL, Dependabot and pinned CI actions.
+- CodeQL and check workflows with pinned actions (disabled until hosted runners are available), Dependabot, and
+  `tools/ci-local.sh`.
 
 ### Fixed
 - The web checks broken by the fork (load-time dependencies in `data.js` and `service.js`).
