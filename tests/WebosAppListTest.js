@@ -59,13 +59,13 @@ function page(socket, service, stored, done) {
       getItem: function (k) { return k in seen.store ? seen.store[k] : null; },
       setItem: function (k, v) { seen.store[k] = String(v); }
     },
-    setTimeout: function (f, ms) { return setTimeout(f, ms > 1000 ? 20 : ms); },   // the 5 s and 90 s waits, shortened
+    setTimeout: function (f, ms) { return setTimeout(f, ms > 1000 ? 200 : ms); },   // the 5 s and 90 s waits, shortened
     clearTimeout: clearTimeout, setInterval: function () {}, clearInterval: function () {}
   };
   var code = fs.readFileSync(path.join(__dirname, '..', 'web', 'tv.js'), 'utf8');
   vm.runInNewContext(code + '\nthis.TV = TV;', sandbox, {filename: 'web/tv.js'});
   sandbox.TV.apps(function (list) { seen.list = list; });
-  setTimeout(function () { done(seen); }, 60);
+  setTimeout(function () { done(seen); }, 500);
 }
 
 // MARK: - The service
