@@ -4,7 +4,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.10] - 2026-12-30
+
 ### Added
+- Ready-to-install `.ipk` in the release (`webos/build.py --mhx`), with no personal settings.
+- Navigation demo in the README.
 - Open-source governance: security, privacy, contribution, conduct, support and governance documents.
 - CodeQL and check workflows with pinned actions (disabled until hosted runners are available), Dependabot, and
   `tools/ci-local.sh`.
@@ -69,7 +73,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Removed
 - HDMI inputs, extra shelf apps.
 
-[Unreleased]: https://github.com/MHX-Digital/mhx-tv/compare/v2.0.9...main
+[Unreleased]: https://github.com/MHX-Digital/mhx-tv/compare/v2.0.10...main
+[2.0.10]: https://github.com/MHX-Digital/mhx-tv/releases/tag/v2.0.10
 [2.0.9]: https://github.com/MHX-Digital/mhx-tv/releases/tag/v2.0.9
 [2.0.8]: https://github.com/MHX-Digital/mhx-tv/releases/tag/v2.0.8
 [2.0.7]: https://github.com/MHX-Digital/mhx-tv/releases/tag/v2.0.7

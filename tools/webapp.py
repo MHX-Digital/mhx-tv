@@ -19,7 +19,9 @@ GENERIC = {'tmdbKey': '', 'tmdbRegion': '', 'latitude': '', 'longitude': '', 'ci
 
 
 def config_from_args(args):
-    """The settings for these command-line arguments (--generic, --config PATH or config.properties)."""
+    """The settings for these command-line arguments (--mhx, --generic, --config PATH or config.properties)."""
+    if '--mhx' in args:   # the MHX release: the one-screen board, nothing personal
+        return dict(GENERIC, oneScreen=True, shelfApps=['netflix', 'youtube', 'prime', 'disney'])
     if '--generic' in args:
         return dict(GENERIC)
     path = os.path.join(ROOT, 'config.properties')

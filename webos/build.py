@@ -4,6 +4,7 @@
     python3 webos/build.py            # → FreeMyTV-webos.ipk
     python3 webos/build.py --preview  # also leaves the files in out/webos/ to open index.html in a browser
     python3 webos/build.py --config other.properties
+    python3 webos/build.py --mhx      # the MHX release: one-screen board, no config.properties
     python3 webos/build.py --generic  # without config.properties: the TV's time zone picks the city (releases)
     python3 webos/build.py --hd       # at 1280 x 720, for LG TVs that aren't 4K (install.py does this by itself)
 
@@ -183,4 +184,4 @@ def build(preview, config, generic=False, hd=False):
 
 
 if __name__ == '__main__':
-    build('--preview' in sys.argv, webapp.config_from_args(sys.argv[1:]), '--generic' in sys.argv, '--hd' in sys.argv)
+    build('--preview' in sys.argv, webapp.config_from_args(sys.argv[1:]), '--generic' in sys.argv or '--mhx' in sys.argv, '--hd' in sys.argv)

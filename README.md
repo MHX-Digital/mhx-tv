@@ -16,11 +16,20 @@ One screen. No ads, no scrolling, no root.
 
 <sub>The real screen of an LG 65QNED70BSA (webOS 11.2), captured over the network.</sub>
 
+<img src=".github/mhx-tv-demo.gif" width="880" alt="Moving the focus across the four apps and the settings gear while the quotes update">
+
+<sub>Navigation and live quotes, recorded from the browser preview (app tiles show text there, and IBOV needs the TV).</sub>
+
 </div>
 
 ## Quick start
 
-With the TV in [Developer Mode](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app) and on
+**Ready package:** download `mhx-tv-<version>.ipk` from the
+[latest release](https://github.com/MHX-Digital/mhx-tv/releases/latest) and install it with
+[webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) on a TV in Developer Mode. It carries no
+personal settings: your TV's time zone picks the city.
+
+**Or build it yourself.** With the TV in [Developer Mode](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app) and on
 the same network as your computer (Python 3, no LG SDK):
 
 ```bash
