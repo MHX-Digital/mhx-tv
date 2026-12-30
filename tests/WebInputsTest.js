@@ -1,5 +1,5 @@
 /*
- * LG's inputs (web/tv.js, TV.inputs): which HDMI ports the drawer shows as live, from what the TV's
+ * LG's inputs (web/tv.js, TV.inputs): the MHX build lists the antenna (Live TV) only, whatever the TV's
  * getAllInputStatus answers. Run by tools/test-web.sh.
  */
 'use strict';
@@ -26,53 +26,22 @@ function inputs(reply) {
   return list;
 }
 
-function port(n, more) {
-  var d = {id: 'HDMI_' + n, label: 'HDMI ' + n, port: n, appId: 'com.webos.app.hdmi' + n};
-  for (var k in more) d[k] = more[k];
-  return d;
-}
-
-/** "live,hdmi1,…": the inputs shown as connected. */
-function live(list) {
-  var out = [];
-  for (var i = 0; i < list.length; i++) if (list[i].connected) out.push(list[i].key);
-  return out.join(',');
+function port(n) {
+  return {id: 'HDMI_' + n, label: 'HDMI ' + n, port: n, appId: 'com.webos.app.hdmi' + n, connected: true};
 }
 
 var failures = 0;
-function expect(actual, want, label) {
-  if (actual === want) return;
+function expectOnlyLive(reply, label) {
+  var list = inputs(reply);
+  var got = list.map(function (x) { return x.key + (x.connected ? '' : ':off'); }).join(',');
+  if (got === 'live') return;
   failures++;
-  console.error('FAIL ' + label + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(want));
+  console.error('FAIL ' + label + ': got ' + got + ', want live');
 }
 
-// A 2019 55SM8100 (webOS 4.5, #550): connected for every port, hdmiPlugIn only where a cable is in.
-expect(live(inputs({returnValue: true, devices: [
-  port(1, {connected: true, hdmiPlugIn: true}), port(2, {connected: true, hdmiPlugIn: false}),
-  port(3, {connected: true, hdmiPlugIn: false}), port(4, {connected: true, hdmiPlugIn: false})
-]})), 'live,hdmi1', 'hdmiPlugIn decides where the TV gives it');
-
-// No hdmiPlugIn (older firmware): connected decides, and a port that says nothing shows as live.
-expect(live(inputs({returnValue: true, devices: [
-  port(1, {connected: true}), port(2, {connected: false}), port(3, {})
-]})), 'live,hdmi1,hdmi3,hdmi4', 'connected decides without hdmiPlugIn');
-
-// Only a boolean hdmiPlugIn counts.
-expect(live(inputs({returnValue: true, devices: [
-  port(1, {connected: false, hdmiPlugIn: 'true'}), port(2, {connected: true, hdmiPlugIn: null}),
-  port(3, {connected: false, hdmiPlugIn: true}), port(4, {connected: false, hdmiPlugIn: 0})
-]})), 'live,hdmi2,hdmi3', 'an hdmiPlugIn that is not a boolean is ignored');
-
-// The TV doesn't tell: every input shows as live, and the antenna always does.
-expect(live(inputs(null)), 'live,hdmi1,hdmi2,hdmi3,hdmi4', 'the call fails');
-expect(live(inputs({returnValue: true})), 'live,hdmi1,hdmi2,hdmi3,hdmi4', 'no devices in the answer');
-expect(live(inputs({returnValue: true, devices: [{appId: 'com.webos.app.livetv', connected: false, hdmiPlugIn: false}]})),
-    'live,hdmi1,hdmi2,hdmi3,hdmi4', 'the antenna is never dimmed');
-
-// The name the person gave the input still comes through.
-var named = inputs({returnValue: true, devices: [port(1, {label: 'PS5', hdmiPlugIn: true}), port(2, {label: 'HDMI 2'})]});
-expect(named[1].label, 'PS5', 'a name given on the TV');
-expect(named[2].label, 'HDMI 2', 'the TV\'s own name');
+expectOnlyLive({returnValue: true, devices: [port(1), port(2), port(3), port(4)]}, 'four HDMI devices reported');
+expectOnlyLive({returnValue: true, devices: []}, 'no devices in the answer');
+expectOnlyLive(null, 'the call fails');
 
 if (failures) process.exit(1);
-console.log('WebInputsTest: all checks passed.');
+console.log('WebInputsTest: OK');

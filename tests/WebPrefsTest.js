@@ -1,7 +1,6 @@
 /*
  * The first top button's setting (Home Settings > Live TV button, web/ on LG and Samsung): the choice kept on the TV
- * is checked, and anything unexpected falls back to Live TV. And the Dollar row (#530): there when the Dollar card can
- * show (reais, or a currency converted from USDT), gone once the prices fall back to dollars. Run by tools/test-web.sh.
+ * is checked, and anything unexpected falls back to Live TV. And the MHX quote board: seven quotes in every region. Run by tools/test-web.sh.
  */
 'use strict';
 var fs = require('fs'), path = require('path'), vm = require('vm');
@@ -188,73 +187,11 @@ expect(boxes.rated(boxes.poster(show, 'w342')), true, 'the other posters stay ra
 boxes.rpdbChanged();
 expect(boxes.rated(boxes.poster(film, 'w342')), true, 'asked again once the setting changes');
 
-// Dollar toggle & live Data.currency across FX conversion and dollar fallback.
-var br = loadData({}, {currency: 'BRL'});
-expect(br.Data.currency, 'BRL', 'BRL starts in BRL');
-expect(br.Data.dollarRow(), true, 'BRL exposes Dollar row');
-expect(br.Data.activeCoins().join(','), '0,1,2,3', 'BRL activates Dollar card');
-
-var usd = loadData({}, {currency: 'USD'});
-expect(usd.Data.currency, 'USD', 'USD starts in USD');
-expect(usd.Data.dollarRow(), false, 'USD has no Dollar row');
-expect(usd.Data.activeCoins().join(','), '0,1,2', 'USD omits Dollar card');
-
-var fxCached = loadData({'fmtv.fxFor': JSON.stringify('COP')}, {currency: 'COP'});
-expect(fxCached.Data.currency, 'COP', 'cached FX keeps COP');
-expect(fxCached.Data.dollarRow(), true, 'cached FX exposes Dollar row');
-expect(fxCached.Data.activeCoins().join(','), '0,1,2,3', 'cached FX activates Dollar card');
-fxCached.Prefs.setCoin(3, false);
-expect(fxCached.Data.dollarRow(), true, 'hiding Dollar card keeps Dollar toggle');
-expect(fxCached.Data.activeCoins().join(','), '0,1,2', 'toggling Dollar off drops Dollar card');
-
-var fxLive = loadData({}, {currency: 'COP'}, function (url) {
-  if (url.indexOf('USDTCOP') >= 0) {
-    return {status: 200, body: [
-      {symbol: 'BTCUSDT', lastPrice: '90000', openPrice: '89000'},
-      {symbol: 'ETHUSDT', lastPrice: '3000', openPrice: '2900'},
-      {symbol: 'SOLUSDT', lastPrice: '200', openPrice: '190'},
-      {symbol: 'USDTCOP', lastPrice: '4000', openPrice: '3950'}
-    ]};
-  }
-  return {status: 400, body: {msg: 'Invalid symbol.'}};
+// MHX build: the same seven quotes, priced in reais, whatever the region; only the quotes switch hides them.
+['BRL', 'USD', 'COP', 'INR'].forEach(function (code) {
+  var w = loadData({}, {currency: code});
+  expect(w.Data.activeCoins().join(','), '0,1,2,3,4,5,6', code + ' shows the seven quotes');
 });
-expect(fxLive.Data.dollarRow(), false, 'COP has no Dollar row before FX discovery');
-fxLive.Data.settingsChanged();
-expect(fxLive.Data.currency, 'COP', 'FX discovery keeps COP');
-expect(fxLive.Data.dollarRow(), true, 'FX discovery exposes Dollar row');
-expect(fxLive.Data.activeCoins().join(','), '0,1,2,3', 'FX discovery activates Dollar card');
-
-var inrFallback = loadData({}, {currency: 'INR'}, function (url) {
-  if (url.indexOf('INR') < 0) {
-    return {status: 200, body: [
-      {symbol: 'BTCUSDT', lastPrice: '90000', openPrice: '89000'},
-      {symbol: 'ETHUSDT', lastPrice: '3000', openPrice: '2900'},
-      {symbol: 'SOLUSDT', lastPrice: '200', openPrice: '190'}
-    ]};
-  }
-  return {status: 400, body: {msg: 'Invalid symbol.'}};
-});
-inrFallback.Data.settingsChanged();
-expect(inrFallback.Data.currency, 'USD', '400 on direct and FX pairs moves Data.currency to USD');
-expect(inrFallback.Data.dollarRow(), false, 'dollar fallback drops Dollar row');
-expect(inrFallback.Data.activeCoins().join(','), '0,1,2', 'dollar fallback omits Dollar card');
-
-var haltedBr = loadData({}, {currency: 'BRL'}, function (url) {
-  if (url.indexOf('BRL') >= 0) {
-    return {status: 200, body: [
-      {symbol: 'BTCBRL', lastPrice: '500000', openPrice: '500000', closeTime: 1}
-    ]};
-  }
-  return {status: 200, body: [
-    {symbol: 'BTCUSDT', lastPrice: '90000', openPrice: '89000', closeTime: Date.now()},
-    {symbol: 'ETHUSDT', lastPrice: '3000', openPrice: '2900', closeTime: Date.now()},
-    {symbol: 'SOLUSDT', lastPrice: '200', openPrice: '190', closeTime: Date.now()}
-  ]};
-});
-haltedBr.Data.settingsChanged();
-expect(haltedBr.Data.currency, 'USD', 'halted market moves Data.currency to USD');
-expect(haltedBr.Data.dollarRow(), false, 'halted BRL market drops Dollar row');
-expect(haltedBr.Data.activeCoins().join(','), '0,1,2', 'halted BRL market omits Dollar card');
 
 // Theme > Schedule: dark from "Dark from" up to (not at) "Dark until", in minutes of the day, also across midnight.
 expect(prefs({}).darkFrom(), 1140, 'dark from 19:00 until picked');

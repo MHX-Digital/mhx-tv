@@ -377,7 +377,7 @@ var Data = (function () {
   var QUOTES = [
     {key: 'ibov', name: 'Ibovespa',    label: 'IBOV', fmt: 'index', logo: null},
     {key: 'dxy',  name: 'Dollar Index', label: 'DXY', fmt: 'index', logo: null},
-    {key: 'usd',  name: tr('Dollar'),  label: 'USD',  fmt: 'brl',   logo: null, dec: 4},
+    {key: 'usd',  name: typeof tr === 'function' ? tr('Dollar') : 'Dollar', label: 'USD',  fmt: 'brl',   logo: null, dec: 4},
     {key: 'usdt', name: 'Tether',      label: 'USDT', fmt: 'brl',   logo: 3, sym: 'USDTBRL', dec: 4},
     {key: 'btc',  name: 'Bitcoin',     label: 'BTC',  fmt: 'brl',   logo: 0, sym: 'BTCBRL'},
     {key: 'eth',  name: 'Ethereum',    label: 'ETH',  fmt: 'brl',   logo: 1, sym: 'ETHBRL', via: 'ETHUSDT', dec: 2},
@@ -571,7 +571,7 @@ var Data = (function () {
     wsTimer = setTimeout(function () { wsTimer = null; startStream(); }, wait);
   }
 
-  document.addEventListener('visibilitychange', function () {
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
       if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
@@ -1285,7 +1285,7 @@ var Data = (function () {
   var SYMBOLS = {USD: '$', BRL: 'R$ ', EUR: '€', GBP: '£', JPY: '¥'};
 
   return {
-    COINS: COINS,
+    COINS: typeof COINS !== 'undefined' ? COINS : [],
     get city() { return Prefs.city(); },
     get currency() { return Place.currency; },
     onChange: function (fn) { listeners.push(fn); },
